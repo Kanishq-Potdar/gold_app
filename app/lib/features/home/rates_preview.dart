@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../app/metal.dart';
+import '../../app/suvarna_theme.dart';
 import '../../data/rate_fixtures.dart';
+import 'sample_trend.dart';
 
 class RatesPreview extends StatelessWidget {
   const RatesPreview({
@@ -19,101 +21,107 @@ class RatesPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final typography = Theme.of(context).textTheme;
+    final type = Theme.of(context).textTheme;
+    final primary = Theme.of(context).colorScheme.primary;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
       children: [
-        const Padding(
-          padding: EdgeInsets.only(left: 4, bottom: 12),
-          child: Text('Sample rates · Preview'),
-        ),
         Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: metal.tint),
+          decoration: SuvarnaTheme.panel(
+            outline: Color.lerp(SuvarnaTheme.border, metal.accent, .32)!,
           ),
+          padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                metal.label,
-                style: typography.headlineSmall?.copyWith(color: metal.accent),
-              ),
-              const SizedBox(height: 8),
-              if (metal == Metal.gold)
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  children: [
-                    for (final option in GoldPurity.values)
-                      ChoiceChip(
-                        label: Text(option.label),
-                        selected: option == purity,
-                        showCheckmark: false,
-                        onSelected: (_) => onPurityChanged(option),
-                      ),
-                  ],
-                )
-              else
-                Text(metal.standard!, style: typography.labelLarge),
-              const SizedBox(height: 16),
-              Text(
-                '₹${sampleRate(metal, purity)}',
-                style: typography.displaySmall?.copyWith(
-                  color: metal.accent,
-                  fontWeight: FontWeight.w700,
+              Container(
+                height: 2,
+                margin: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(colors: [
+                    metal.accent.withAlpha(0),
+                    metal.accent,
+                    metal.accent.withAlpha(0),
+                  ]),
                 ),
               ),
-              const Text('per gram'),
+              const SizedBox(height: SuvarnaTheme.gutter),
+              SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    spacing: 12,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    alignment: WrapAlignment.spaceBetween,
+                    children: [
+                      Text(metal.label,
+                          style: type.headlineSmall?.copyWith(color: primary)),
+                      if (metal == Metal.gold)
+                        _PurityPicker(
+                            purity: purity, onChanged: onPurityChanged)
+                      else
+                        _Pill(
+                          label: metal.standard!,
+                          fill: metal.tint,
+                          color: primary,
+                        ),
+                    ],
+                  )),
+              const SizedBox(height: SuvarnaTheme.small),
+              _PriceLine(metal: metal, purity: purity, hero: true),
+              const SizedBox(height: SuvarnaTheme.small),
+              const _Pill(
+                label: 'Sample rates',
+                fill: SuvarnaTheme.inset,
+                color: SuvarnaTheme.muted,
+              ),
+              const SizedBox(height: SuvarnaTheme.margin),
+              SampleTrend(metal: metal),
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: SuvarnaTheme.margin),
         LayoutBuilder(
           builder: (context, constraints) {
-            final singleColumn =
-                constraints.maxWidth < 280 ||
+            final stack = constraints.maxWidth < 280 ||
                 MediaQuery.textScalerOf(context).scale(14) > 19;
-            final width = singleColumn
+            final width = stack
                 ? constraints.maxWidth
-                : (constraints.maxWidth - 12) / 2;
-
+                : (constraints.maxWidth - SuvarnaTheme.gutter) / 2;
             return Wrap(
-              spacing: 12,
-              runSpacing: 12,
+              spacing: SuvarnaTheme.gutter,
+              runSpacing: SuvarnaTheme.gutter,
               children: [
                 for (final other in Metal.values.where((item) => item != metal))
                   SizedBox(
                     width: width,
-                    child: Material(
-                      color: other.tint,
-                      borderRadius: BorderRadius.circular(20),
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        onTap: () => onMetalChanged(other),
-                        child: Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                other.label,
-                                style: typography.titleSmall?.copyWith(
-                                  color: other.accent,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(other.standard ?? purity.label),
-                              const SizedBox(height: 8),
-                              Text(
-                                '₹${sampleRate(other, purity)} / g',
-                                style: typography.titleMedium,
-                              ),
-                            ],
+                    child: DecoratedBox(
+                      decoration: SuvarnaTheme.panel(
+                        color: Color.lerp(SuvarnaTheme.paper, other.tint, .48)!,
+                      ),
+                      child: Material(
+                        type: MaterialType.transparency,
+                        borderRadius: SuvarnaTheme.cardRadius,
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: () => onMetalChanged(other),
+                          child: Padding(
+                            padding: const EdgeInsets.all(SuvarnaTheme.margin),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(other.label.toUpperCase(),
+                                    style: type.labelSmall
+                                        ?.copyWith(color: other.accent)),
+                                const SizedBox(height: 2),
+                                Text(other.standard ?? purity.label,
+                                    style: type.bodySmall
+                                        ?.copyWith(color: SuvarnaTheme.muted)),
+                                const SizedBox(height: 5),
+                                _PriceLine(metal: other, purity: purity),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -123,7 +131,115 @@ class RatesPreview extends StatelessWidget {
             );
           },
         ),
+        const SizedBox(height: SuvarnaTheme.margin),
+        Container(
+          decoration: SuvarnaTheme.panel(
+            color: SuvarnaTheme.inset,
+            radius: SuvarnaTheme.tileRadius,
+            shadows: const [],
+          ),
+          padding: const EdgeInsets.all(SuvarnaTheme.margin),
+          child: Row(
+            children: [
+              Icon(Icons.storefront_outlined, color: primary, size: 20),
+              const SizedBox(width: SuvarnaTheme.gutter),
+              const Expanded(child: Text('Local jeweller markup')),
+              const SizedBox(width: SuvarnaTheme.small),
+              Text('Not set',
+                  style: type.labelLarge?.copyWith(color: SuvarnaTheme.muted)),
+            ],
+          ),
+        ),
       ],
     );
   }
+}
+
+class _PriceLine extends StatelessWidget {
+  const _PriceLine(
+      {required this.metal, required this.purity, this.hero = false});
+
+  final Metal metal;
+  final GoldPurity purity;
+  final bool hero;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = Theme.of(context).textTheme;
+    final price = (hero ? type.displaySmall : type.titleLarge)!
+        .copyWith(color: metal.accent);
+    return Wrap(
+      spacing: hero ? 7 : 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text.rich(TextSpan(
+          style: price,
+          children: [
+            TextSpan(
+                text: '₹',
+                style: TextStyle(
+                    fontFamily: 'Manrope', fontSize: price.fontSize! * .8)),
+            TextSpan(text: sampleRate(metal, purity)),
+          ],
+        )),
+        Text(hero ? '/ gram' : '/ g',
+            style: type.bodySmall?.copyWith(color: SuvarnaTheme.muted)),
+      ],
+    );
+  }
+}
+
+class _PurityPicker extends StatelessWidget {
+  const _PurityPicker({required this.purity, required this.onChanged});
+
+  final GoldPurity purity;
+  final ValueChanged<GoldPurity> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Wrap(
+      spacing: 2,
+      children: [
+        for (final option in GoldPurity.values.reversed)
+          ChoiceChip(
+            label: Text(option.label),
+            selected: purity == option,
+            onSelected: (_) => onChanged(option),
+            showCheckmark: false,
+            padding: EdgeInsets.zero,
+            labelPadding: const EdgeInsets.symmetric(horizontal: 6),
+            backgroundColor: SuvarnaTheme.inset,
+            selectedColor: theme.colorScheme.primary,
+            shape: const StadiumBorder(),
+            side: const BorderSide(color: SuvarnaTheme.border),
+            labelStyle: theme.textTheme.labelLarge?.copyWith(
+              color: purity == option ? Colors.white : SuvarnaTheme.muted,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _Pill extends StatelessWidget {
+  const _Pill({required this.label, required this.fill, required this.color});
+
+  final String label;
+  final Color fill;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration:
+            BoxDecoration(color: fill, borderRadius: SuvarnaTheme.pillRadius),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          child: Text(label,
+              style: Theme.of(context)
+                  .textTheme
+                  .labelLarge
+                  ?.copyWith(color: color)),
+        ),
+      );
 }

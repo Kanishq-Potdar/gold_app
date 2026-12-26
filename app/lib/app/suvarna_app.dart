@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../features/home/rates_preview.dart';
 import 'metal.dart';
+import 'suvarna_theme.dart';
 
 class SuvarnaApp extends StatefulWidget {
   const SuvarnaApp({super.key});
@@ -17,29 +18,10 @@ class _SuvarnaAppState extends State<SuvarnaApp> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = ColorScheme.fromSeed(seedColor: _metal.accent).copyWith(
-      primary: _metal.accent,
-      secondaryContainer: _metal.tint,
-      onSecondaryContainer: const Color(0xFF1F1B16),
-    );
-
     return MaterialApp(
       title: 'Suvarna',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: scheme,
-        scaffoldBackgroundColor: const Color(0xFFFAF7F0),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFFFAF7F0),
-          centerTitle: true,
-          titleTextStyle: TextStyle(
-            color: Color(0xFF1F1B16),
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 2,
-          ),
-        ),
-      ),
+      theme: SuvarnaTheme.forMetal(_metal),
       home: Scaffold(
         appBar: AppBar(
           title: Text(const ["TODAY’S RATE", 'CALCULATOR', 'TOOLS'][_tab]),
@@ -49,33 +31,52 @@ class _SuvarnaAppState extends State<SuvarnaApp> {
           child: Align(
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 500),
+              constraints:
+                  const BoxConstraints(maxWidth: SuvarnaTheme.maxWidth),
               child: switch (_tab) {
                 0 => RatesPreview(
-                  metal: _metal,
-                  purity: _purity,
-                  onMetalChanged: (metal) => setState(() => _metal = metal),
-                  onPurityChanged: (purity) => setState(() => _purity = purity),
-                ),
-                1 => const Center(child: Text('Price Calculator · coming later')),
+                    metal: _metal,
+                    purity: _purity,
+                    onMetalChanged: (metal) => setState(() => _metal = metal),
+                    onPurityChanged: (purity) =>
+                        setState(() => _purity = purity),
+                  ),
+                1 =>
+                  const Center(child: Text('Price Calculator · coming later')),
                 _ => const Center(child: Text('Tools · coming later')),
               },
             ),
           ),
         ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _tab,
-          onDestinationSelected: (index) => setState(() => _tab = index),
-          backgroundColor: Colors.white,
-          indicatorColor: _metal.tint,
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
-            NavigationDestination(
-              icon: Icon(Icons.calculate_outlined),
-              label: 'Calculator',
+        bottomNavigationBar: SafeArea(
+          top: false,
+          minimum: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          child: Center(
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints:
+                  const BoxConstraints(maxWidth: SuvarnaTheme.maxWidth - 32),
+              child: Container(
+                decoration: SuvarnaTheme.panel(radius: SuvarnaTheme.dockRadius),
+                clipBehavior: Clip.antiAlias,
+                child: NavigationBar(
+                  selectedIndex: _tab,
+                  onDestinationSelected: (index) =>
+                      setState(() => _tab = index),
+                  destinations: const [
+                    NavigationDestination(
+                        icon: Icon(Icons.home_outlined), label: 'Home'),
+                    NavigationDestination(
+                      icon: Icon(Icons.calculate_outlined),
+                      label: 'Calculator',
+                    ),
+                    NavigationDestination(
+                        icon: Icon(Icons.grid_view), label: 'Tools'),
+                  ],
+                ),
+              ),
             ),
-            NavigationDestination(icon: Icon(Icons.grid_view), label: 'Tools'),
-          ],
+          ),
         ),
       ),
     );
