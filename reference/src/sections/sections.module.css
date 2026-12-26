@@ -1,0 +1,311 @@
+/* sections.module.css — shared styles for all section components */
+
+.section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 24px;
+  margin-bottom: 20px;
+}
+
+/* ── Buttons ── */
+.btn {
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+  font-family: inherit;
+}
+.btn:hover:not(:disabled) { background: var(--surface-hover); border-color: var(--accent); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btnDanger { border-color: var(--error); color: var(--error); }
+.btnDanger:hover:not(:disabled) { background: #2e0d0d; }
+
+.btnSm {
+  composes: btn;
+  padding: 3px 10px;
+  font-size: 0.76rem;
+}
+
+/* ── Inputs ── */
+.input {
+  padding: 5px 10px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-primary);
+  font-size: 0.84rem;
+  font-family: var(--font-mono);
+  outline: none;
+  transition: border-color 0.15s;
+}
+.input:focus { border-color: var(--accent); }
+.inputError { border-color: var(--error) !important; }
+
+.inputPrefix {
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-right: none;
+  padding: 5px 8px;
+  border-radius: 5px 0 0 5px;
+}
+.inputPrefix + .input { border-radius: 0 5px 5px 0; }
+
+/* ── Layout helpers ── */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.inlineLabel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+/* ── Tables ── */
+.tableWrapper { overflow-x: auto; }
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+.table th {
+  text-align: left;
+  padding: 8px 12px;
+  background: var(--surface-2);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-bottom: 1px solid var(--border);
+}
+.table td { padding: 8px 12px; border-bottom: 1px solid var(--border-dim); vertical-align: middle; }
+.table tr:last-child td { border-bottom: none; }
+.table tr:hover td { background: var(--surface-2); }
+.td { padding: 8px 12px; vertical-align: top; }
+
+/* ── Text helpers ── */
+.mono { font-family: var(--font-mono); font-size: 0.83rem; }
+.muted { color: var(--text-secondary); font-size: 0.82rem; }
+.hint { color: var(--text-secondary); font-size: 0.84rem; margin: 0 0 16px; }
+.footnote { color: var(--text-secondary); font-size: 0.75rem; margin-top: 8px; }
+
+/* ── Banners ── */
+.errorBanner {
+  background: #2e0d0d;
+  border: 1px solid var(--error);
+  color: var(--error);
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-size: 0.84rem;
+  margin-bottom: 16px;
+}
+.successBanner {
+  background: #0d2e1a;
+  border: 1px solid var(--success);
+  color: var(--success);
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-size: 0.84rem;
+  margin-bottom: 16px;
+}
+.stubNotice {
+  background: #2a1e00;
+  border: 1px solid #f5a62355;
+  color: #f5a623;
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-size: 0.84rem;
+  margin-bottom: 16px;
+  line-height: 1.6;
+}
+
+/* ── Live Prices ── */
+.priceGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.priceCard {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.priceSymbol { font-size: 1.8rem; }
+.metalName { font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--text-secondary); }
+.priceValue { font-size: 1.4rem; font-weight: 700; color: var(--text-primary); font-family: var(--font-mono); }
+.perGram { font-size: 0.72rem; font-weight: 400; color: var(--text-secondary); margin-left: 2px; }
+.subPrice { font-size: 0.75rem; color: var(--text-secondary); font-family: var(--font-mono); }
+.purityRow { display: flex; gap: 4px; }
+.purityBtn {
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.12s;
+  font-family: inherit;
+}
+.purityBtn:hover { border-color: var(--accent); color: var(--text-primary); }
+.purityActive { background: var(--accent) !important; border-color: var(--accent) !important; color: #fff !important; }
+
+.metaRow {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-dim);
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  flex-wrap: wrap;
+}
+
+/* ── Markup Tester ── */
+/* (uses table styles above) */
+
+/* ── Chart Range ── */
+.sparkEmpty {
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-style: italic;
+  padding: 4px 0;
+}
+.countRow { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+
+/* ── Calculator ── */
+.calcGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.calcCard {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.calcHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.calcRateRow { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: var(--text-secondary); }
+.calcModeToggle { display: flex; gap: 4px; }
+.toggleBtn {
+  flex: 1;
+  padding: 5px 8px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.12s;
+  font-family: inherit;
+  text-align: center;
+}
+.toggleBtn:hover { border-color: var(--accent); color: var(--text-primary); }
+.toggleActive { background: var(--surface) !important; border-color: var(--accent) !important; color: var(--accent) !important; }
+.calcInputRow { display: flex; }
+.calcResult {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-dim);
+  flex-wrap: wrap;
+}
+.resultLabel { font-size: 0.75rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; }
+.resultValue { font-family: var(--font-mono); font-size: 1rem; font-weight: 700; color: var(--text-primary); flex: 1; }
+
+/* ── Offline Simulator ── */
+.offlineGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+}
+.cardTitle { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-secondary); margin-bottom: 12px; }
+.stalenessRow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.staleBig { font-size: 1.6rem; font-weight: 700; font-family: var(--font-mono); color: var(--text-primary); }
+
+/* ── Raw Log ── */
+.logScroll {
+  max-height: 520px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+}
+.emptyLog {
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+  padding: 24px;
+  text-align: center;
+  font-style: italic;
+}
+.logEntry {
+  border-bottom: 1px solid var(--border-dim);
+}
+.logEntry:last-child { border-bottom: none; }
+.logHeader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  cursor: pointer;
+  transition: background 0.12s;
+  flex-wrap: wrap;
+}
+.logHeader:hover { background: var(--surface-2); }
+.logTs { font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-secondary); flex-shrink: 0; }
+.logMethod { font-family: var(--font-mono); font-size: 0.75rem; font-weight: 700; color: var(--accent); flex-shrink: 0; width: 32px; }
+.logPath { font-family: var(--font-mono); font-size: 0.78rem; color: var(--text-primary); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.logError { font-size: 0.75rem; color: var(--error); font-family: var(--font-mono); }
+.logToggle { color: var(--text-secondary); margin-left: auto; flex-shrink: 0; }
+.logBody { padding: 0 12px 12px 12px; }
+.logSection { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-secondary); margin: 8px 0 4px; }
+.logJson {
+  background: var(--surface);
+  border: 1px solid var(--border-dim);
+  border-radius: 5px;
+  padding: 10px 12px;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--text-primary);
+  overflow-x: auto;
+  white-space: pre;
+  margin: 0;
+  max-height: 260px;
+  overflow-y: auto;
+}

@@ -1,0 +1,47 @@
+/* ── Global Design Tokens ── */
+:root {
+  --bg:            #0e0e14;
+  --surface:       #16161f;
+  --surface-2:     #1c1c28;
+  --surface-hover: #22222f;
+  --border:        #2a2a3d;
+  --border-dim:    #1e1e2d;
+
+  --text-primary:   #e2e2f0;
+  --text-secondary: #7070a0;
+
+  --accent:  #6366f1;        /* indigo */
+  --success: #34d399;        /* emerald */
+  --warn:    #fbbf24;        /* amber */
+  --error:   #f87171;        /* red */
+
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 15px; }
+
+body {
+  background: var(--bg);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+a { color: var(--accent); }
+code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background: var(--surface-2);
+  padding: 1px 5px;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--surface); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-secondary); }

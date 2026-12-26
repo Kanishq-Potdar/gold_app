@@ -1,0 +1,15 @@
+# Local credentials and configuration
+.env
+.env.*
+!.env.example
+
+# Downloaded SDK used for local verification
+/.local-sdk/
+
+# Reference dependencies and Flutter output
+node_modules/
+.dart_tool/
+build/
+coverage/
+.flutter-plugins-dependencies
+local.properties

@@ -1,0 +1,504 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Suvarna - Gold Loan EMI Calculator</title>
+<!-- Google Fonts: Plus Jakarta Sans -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<!-- Tailwind CSS CDN with Plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Custom Config -->
+<script data-purpose="tailwind-configuration" id="tailwind-config">
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              gold: '#B8892E',
+              goldDark: '#9E7220',
+              goldLight: '#DFBE78',
+              goldBg: '#FAF5EA',
+              goldBorder: '#E8D7B8',
+            },
+            ivory: {
+              bg: '#FCF9F2',
+              card: '#FFFFFF',
+              border: '#EBE6DC',
+              muted: '#F5F2EB',
+            },
+            slate: {
+              900: '#1A1815',
+              700: '#3D3934',
+              500: '#756F66',
+              400: '#9E978C',
+              300: '#D5CFC4',
+            }
+          },
+          boxShadow: {
+            'luxe': '0 4px 16px -2px rgba(26, 24, 21, 0.04), 0 1px 3px rgba(26, 24, 21, 0.02)',
+            'luxe-hover': '0 8px 24px -4px rgba(184, 137, 46, 0.12), 0 2px 6px rgba(26, 24, 21, 0.04)',
+            'nav-dock': '0 12px 32px -4px rgba(35, 29, 20, 0.08), 0 4px 12px rgba(0, 0, 0, 0.03)',
+          }
+        }
+      }
+    }
+  </script>
+<style data-purpose="custom-scrollbars-and-resets">
+    body {
+      -webkit-tap-highlight-color: transparent;
+      background-color: #EDE7DC;
+    }
+    input[type=number]::-webkit-inner-spin-button, 
+    input[type=number]::-webkit-outer-spin-button { 
+      -webkit-appearance: none; 
+      margin: 0; 
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
+  </style>
+<meta content="web_standard" name="shell-type">
+</head>
+<body class="flex items-center justify-center min-h-screen p-0 sm:p-4 font-sans text-slate-900 antialiased selection:bg-brand-gold/15">
+<!-- BEGIN: MobileDeviceWrapper (390px iPhone canvas) -->
+<main class="w-full max-w-[390px] min-h-[844px] bg-ivory-bg relative flex flex-col shadow-2xl overflow-hidden sm:rounded-[44px] border-[6px] border-[#ECE6D9]">
+<div class="flex flex-col w-full pb-28">
+<!-- 1. TOP APP BAR & LIVE BENCHMARK -->
+<header class="sticky top-0 z-30 px-5 pt-4 pb-3 bg-ivory-bg/95 backdrop-blur-md border-b border-ivory-border/60">
+<div class="flex items-center justify-between">
+<button aria-label="Go Back" class="w-9 h-9 flex items-center justify-center rounded-full bg-white border border-ivory-border text-slate-700 active:scale-95 transition-transform shadow-xs" type="button">
+<span class="material-symbols-outlined text-[19px]">arrow_back_ios_new</span>
+</button>
+<div class="text-center">
+<h1 class="font-bold text-[13px] tracking-[0.2em] text-slate-900 uppercase">GOLD LOAN EMI</h1>
+</div>
+<!-- Benchmark Pill -->
+<div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-ivory-border text-[11px] font-semibold text-slate-700 shadow-xs">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+<span>₹10,463/g</span>
+</div>
+</div>
+</header>
+<!-- 2. TWO MAIN MODE CARDS (Loan Amount vs Gold Weight) -->
+<section class="px-5 pt-4">
+<div class="grid grid-cols-2 gap-3">
+<!-- Card 1: Loan Amount (Active by default) -->
+<button class="relative flex flex-col text-left p-3.5 rounded-2xl bg-white border-2 border-brand-gold shadow-luxe transition-all duration-200" id="mode-loan-card" onclick="selectMode('loan')" type="button">
+<div class="flex items-center justify-between w-full mb-2">
+<div class="w-8 h-8 rounded-xl bg-brand-gold/10 text-brand-gold flex items-center justify-center">
+<span class="material-symbols-outlined text-[19px]">payments</span>
+</div>
+<span class="w-4 h-4 rounded-full border-2 border-brand-gold flex items-center justify-center" id="loan-radio">
+<span class="w-2 h-2 rounded-full bg-brand-gold"></span>
+</span>
+</div>
+<span class="font-bold text-[14px] text-slate-900 leading-tight">Loan Amount</span>
+<p class="text-[11px] text-slate-500 mt-1 leading-snug">Enter cash needed → check gold required</p>
+</button>
+<!-- Card 2: Gold Weight -->
+<button class="relative flex flex-col text-left p-3.5 rounded-2xl bg-white border border-ivory-border hover:border-slate-300 shadow-luxe transition-all duration-200" id="mode-gold-card" onclick="selectMode('gold')" type="button">
+<div class="flex items-center justify-between w-full mb-2">
+<div class="w-8 h-8 rounded-xl bg-ivory-muted text-slate-500 flex items-center justify-center">
+<span class="material-symbols-outlined text-[19px]">scale</span>
+</div>
+<span class="w-4 h-4 rounded-full border border-slate-300" id="gold-radio"></span>
+</div>
+<span class="font-bold text-[14px] text-slate-900 leading-tight">Gold Weight</span>
+<p class="text-[11px] text-slate-500 mt-1 leading-snug">Enter gold grams → check eligible loan</p>
+</button>
+</div>
+</section>
+<!-- 3. CALCULATION INPUT & OUTPUT SECTION -->
+<section class="px-5 mt-4 space-y-3.5">
+<div class="bg-white border border-ivory-border rounded-2xl p-4 shadow-luxe space-y-4">
+<!-- DYNAMIC INPUT BLOCK -->
+<!-- Mode: Loan Amount -->
+<div id="loan-input-container">
+<div class="flex items-center justify-between mb-1.5">
+<label class="text-[11px] font-semibold tracking-wider uppercase text-slate-500" for="loan-amount-input">
+              Required Loan Amount
+            </label>
+<button class="text-[11px] font-semibold text-brand-gold hover:text-brand-goldDark" onclick="resetInputs()" type="button">
+              Reset
+            </button>
+</div>
+<div class="flex items-center bg-ivory-muted/70 border border-ivory-border rounded-xl px-3.5 py-2.5 focus-within:border-brand-gold focus-within:bg-white transition-all">
+<span class="text-[20px] font-semibold text-slate-500 mr-1.5">₹</span>
+<input class="w-full bg-transparent p-0 text-[20px] font-bold text-slate-900 border-none outline-none focus:ring-0" id="loan-amount-input" step="5000" type="number" value="200000">
+</div>
+<!-- Quick Chips -->
+<div class="flex items-center gap-2 mt-2.5">
+<button class="flex-1 py-1.5 rounded-lg bg-ivory-muted hover:bg-slate-200/60 active:scale-95 text-[11px] font-semibold text-slate-700 transition-all text-center" onclick="adjustAmount(50000)" type="button">
+              +₹50K
+            </button>
+<button class="flex-1 py-1.5 rounded-lg bg-ivory-muted hover:bg-slate-200/60 active:scale-95 text-[11px] font-semibold text-slate-700 transition-all text-center" onclick="adjustAmount(100000)" type="button">
+              +₹1L
+            </button>
+<button class="flex-1 py-1.5 rounded-lg bg-ivory-muted hover:bg-slate-200/60 active:scale-95 text-[11px] font-semibold text-slate-700 transition-all text-center" onclick="adjustAmount(200000)" type="button">
+              +₹2L
+            </button>
+</div>
+</div>
+<!-- Mode: Gold Weight (Hidden initially) -->
+<div class="hidden" id="gold-input-container">
+<div class="flex items-center justify-between mb-1.5">
+<label class="text-[11px] font-semibold tracking-wider uppercase text-slate-500" for="gold-weight-input">
+              Gold Ornaments Weight
+            </label>
+<button class="text-[11px] font-semibold text-brand-gold hover:text-brand-goldDark" onclick="resetInputs()" type="button">
+              Reset
+            </button>
+</div>
+<div class="flex items-center bg-ivory-muted/70 border border-ivory-border rounded-xl px-3.5 py-2.5 focus-within:border-brand-gold focus-within:bg-white transition-all">
+<input class="w-full bg-transparent p-0 text-[20px] font-bold text-slate-900 border-none outline-none focus:ring-0" id="gold-weight-input" step="0.5" type="number" value="25.50">
+<span class="text-[14px] font-medium text-slate-500 ml-1.5">grams</span>
+</div>
+<!-- Quick Chips -->
+<div class="flex items-center gap-2 mt-2.5">
+<button class="flex-1 py-1.5 rounded-lg bg-ivory-muted hover:bg-slate-200/60 active:scale-95 text-[11px] font-semibold text-slate-700 transition-all text-center" onclick="adjustGrams(5)" type="button">
+              +5g
+            </button>
+<button class="flex-1 py-1.5 rounded-lg bg-ivory-muted hover:bg-slate-200/60 active:scale-95 text-[11px] font-semibold text-slate-700 transition-all text-center" onclick="adjustGrams(10)" type="button">
+              +10g
+            </button>
+<button class="flex-1 py-1.5 rounded-lg bg-ivory-muted hover:bg-slate-200/60 active:scale-95 text-[11px] font-semibold text-slate-700 transition-all text-center" onclick="adjustGrams(20)" type="button">
+              +20g
+            </button>
+</div>
+</div>
+<!-- PURITY SELECTOR -->
+<div>
+<div class="flex items-center justify-between mb-1.5">
+<span class="text-[11px] font-semibold tracking-wider uppercase text-slate-500">Gold Purity</span>
+<span class="text-[11px] text-brand-gold font-medium" id="purity-desc">916 Standard</span>
+</div>
+<div class="grid grid-cols-3 gap-2">
+<button class="purity-btn py-2 rounded-xl border border-ivory-border bg-ivory-muted/60 text-slate-600 text-[12px] font-semibold transition-all" onclick="setPurity(18, '750 Standard', this)" type="button">
+              18K
+            </button>
+<button class="purity-btn py-2 rounded-xl border-2 border-brand-gold bg-brand-goldBg text-brand-gold font-bold text-[12px] shadow-xs transition-all" onclick="setPurity(22, '916 Standard', this)" type="button">
+              22K (916)
+            </button>
+<button class="purity-btn py-2 rounded-xl border border-ivory-border bg-ivory-muted/60 text-slate-600 text-[12px] font-semibold transition-all" onclick="setPurity(24, '999 Pure Bar', this)" type="button">
+              24K
+            </button>
+</div>
+</div>
+<!-- TENURE SELECTOR -->
+<div>
+<div class="flex items-center justify-between mb-1.5">
+<span class="text-[11px] font-semibold tracking-wider uppercase text-slate-500">Tenure</span>
+<span class="text-[11px] text-slate-400">Monthly EMI</span>
+</div>
+<div class="grid grid-cols-3 gap-2">
+<button class="tenure-btn py-1.5 rounded-xl border border-ivory-border bg-ivory-muted/60 text-slate-600 text-[12px] font-semibold transition-all" onclick="setTenure(6, this)" type="button">
+              6M
+            </button>
+<button class="tenure-btn py-1.5 rounded-xl border-2 border-brand-gold bg-brand-goldBg text-brand-gold font-bold text-[12px] shadow-xs transition-all" onclick="setTenure(12, this)" type="button">
+              12M
+            </button>
+<button class="tenure-btn py-1.5 rounded-xl border border-ivory-border bg-ivory-muted/60 text-slate-600 text-[12px] font-semibold transition-all" onclick="setTenure(24, this)" type="button">
+              24M
+            </button>
+</div>
+</div>
+<!-- QUICK CALCULATED OUTPUT CARD -->
+<div class="p-3.5 rounded-xl bg-ivory-muted/80 border border-ivory-border">
+<div class="flex items-center justify-between">
+<div>
+<p class="text-[11px] uppercase tracking-wider text-slate-500 font-medium" id="hero-output-label">
+                Gold Required to Pledge
+              </p>
+<p class="text-[22px] font-bold text-brand-gold tracking-tight mt-0.5" id="hero-output-val">
+                25.50 <span class="text-[14px] font-semibold text-slate-700">grams (22K)</span>
+</p>
+</div>
+<div class="w-10 h-10 rounded-full bg-brand-gold/10 text-brand-gold flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">balance</span>
+</div>
+</div>
+<div class="mt-2.5 pt-2 border-t border-ivory-border/70 flex items-center justify-between text-[11px] text-slate-500">
+<span>Spot Benchmark Value: <strong class="text-slate-800 font-semibold" id="gross-val">₹2,66,806</strong></span>
+<span class="text-slate-400 font-medium">RBI 75% LTV Cap</span>
+</div>
+</div>
+</div>
+</section>
+<!-- 4. SIMPLIFIED BANK COMPARISON SECTION -->
+<section class="px-5 mt-5 space-y-3">
+<!-- Section Header & Filter -->
+<div class="flex items-center justify-between">
+<div>
+<h2 class="font-bold text-[14px] text-slate-900">Compare Bank Offers</h2>
+<p class="text-[11px] text-slate-500">Real-time quotes based on RBI LTV</p>
+</div>
+<div class="flex items-center bg-white border border-ivory-border p-0.5 rounded-full shadow-xs">
+<button class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-brand-gold text-white shadow-xs transition-all" id="sort-rate-btn" onclick="toggleSort('rate')" type="button">
+            Lowest Rate
+          </button>
+<button class="text-[11px] font-medium px-2.5 py-0.5 rounded-full text-slate-500 hover:text-slate-800 transition-all" id="sort-loan-btn" onclick="toggleSort('loan')" type="button">
+            Max Loan
+          </button>
+</div>
+</div>
+<!-- BANK CARDS LIST -->
+<div class="space-y-2.5">
+<!-- Bank 1: SBI -->
+<div class="bg-white border border-ivory-border rounded-2xl p-3.5 shadow-luxe flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center font-bold text-[11px]">
+                SBI
+              </div>
+<span class="font-bold text-[13px] text-slate-900">State Bank of India</span>
+</div>
+<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100">
+              Lowest Rate 8.75%
+            </span>
+</div>
+<div class="flex items-center justify-between px-3 py-2 rounded-xl bg-ivory-muted/60 text-[12px]">
+<div>
+<span class="text-slate-500 text-[10px] uppercase tracking-wide block">Eligible Loan</span>
+<span class="font-bold text-slate-900 text-[13px]">₹2,10,000</span>
+</div>
+<div class="text-right">
+<span class="text-slate-500 text-[10px] uppercase tracking-wide block">Est. EMI</span>
+<span class="font-bold text-brand-gold text-[13px]">₹17,460<span class="text-slate-400 font-normal text-[11px]">/mo</span></span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-0.5">
+<span class="text-[11px] text-slate-400">Processing fee: 0.25% + GST</span>
+<button class="px-3 py-1 rounded-full bg-brand-gold text-white text-[11px] font-semibold hover:bg-brand-goldDark active:scale-95 transition-all shadow-xs" type="button">
+              Apply
+            </button>
+</div>
+</div>
+<!-- Bank 2: HDFC Bank -->
+<div class="bg-white border border-ivory-border rounded-2xl p-3.5 shadow-luxe flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded-lg bg-red-50 text-red-700 flex items-center justify-center font-bold text-[10px]">
+                HDFC
+              </div>
+<span class="font-bold text-[13px] text-slate-900">HDFC Bank</span>
+</div>
+<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-ivory-muted text-slate-700 border border-ivory-border">
+              9.30% p.a.
+            </span>
+</div>
+<div class="flex items-center justify-between px-3 py-2 rounded-xl bg-ivory-muted/60 text-[12px]">
+<div>
+<span class="text-slate-500 text-[10px] uppercase tracking-wide block">Eligible Loan</span>
+<span class="font-bold text-slate-900 text-[13px]">₹2,15,500</span>
+</div>
+<div class="text-right">
+<span class="text-slate-500 text-[10px] uppercase tracking-wide block">Est. EMI</span>
+<span class="font-bold text-slate-900 text-[13px]">₹17,515<span class="text-slate-400 font-normal text-[11px]">/mo</span></span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-0.5">
+<span class="text-[11px] text-slate-400">Processing fee: 0.50%</span>
+<button class="px-3 py-1 rounded-full bg-white border border-ivory-border text-slate-700 text-[11px] font-semibold hover:bg-ivory-muted active:scale-95 transition-all" type="button">
+              Apply
+            </button>
+</div>
+</div>
+<!-- Bank 3: Muthoot Finance -->
+<div class="bg-white border border-ivory-border rounded-2xl p-3.5 shadow-luxe flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded-lg bg-amber-50 text-amber-800 flex items-center justify-center font-bold text-[10px]">
+                MUT
+              </div>
+<span class="font-bold text-[13px] text-slate-900">Muthoot Finance</span>
+</div>
+<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-ivory-muted text-slate-700 border border-ivory-border">
+              9.90% p.a.
+            </span>
+</div>
+<div class="flex items-center justify-between px-3 py-2 rounded-xl bg-ivory-muted/60 text-[12px]">
+<div>
+<span class="text-slate-500 text-[10px] uppercase tracking-wide block">Eligible Loan</span>
+<span class="font-bold text-slate-900 text-[13px]">₹2,25,000</span>
+</div>
+<div class="text-right">
+<span class="text-slate-500 text-[10px] uppercase tracking-wide block">Est. EMI</span>
+<span class="font-bold text-slate-900 text-[13px]">₹17,580<span class="text-slate-400 font-normal text-[11px]">/mo</span></span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-0.5">
+<span class="text-[11px] text-emerald-700 font-medium">Zero valuation fee</span>
+<button class="px-3 py-1 rounded-full bg-white border border-ivory-border text-slate-700 text-[11px] font-semibold hover:bg-ivory-muted active:scale-95 transition-all" type="button">
+              Apply
+            </button>
+</div>
+</div>
+</div>
+</section>
+<!-- 5. REGULATORY NOTE -->
+<div class="px-6 mt-4 text-center">
+<p class="text-[10.5px] text-slate-400 leading-relaxed">
+        Indicative figures based on RBI 75% LTV guidelines on live spot benchmark (₹10,463/g). Actual disbursal depends on bank assay and verification.
+      </p>
+</div>
+</div>
+<!-- 6. FLOATING PERSISTENT BOTTOM NAVIGATION DOCK -->
+<nav class="fixed bottom-3 inset-x-0 mx-auto w-[350px] h-15 py-2 bg-white/95 backdrop-blur-md rounded-full border border-ivory-border shadow-nav-dock flex items-center justify-around px-2 z-40">
+<!-- Home Tab -->
+<button class="flex flex-col items-center justify-center text-slate-400 hover:text-slate-700 transition-colors w-14" type="button">
+<span class="material-symbols-outlined text-[20px]">cottage</span>
+<span class="text-[10px] font-medium mt-0.5">Home</span>
+</button>
+<!-- Calculator Tab (Active Suvarna Gold) -->
+<button class="flex flex-col items-center justify-center text-brand-gold w-14" type="button">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">calculate</span>
+<span class="text-[10px] font-bold mt-0.5">Calculator</span>
+</button>
+<!-- Tools Tab -->
+<button class="flex flex-col items-center justify-center text-slate-400 hover:text-slate-700 transition-colors w-14" type="button">
+<span class="material-symbols-outlined text-[20px]">grid_view</span>
+<span class="text-[10px] font-medium mt-0.5">Tools</span>
+</button>
+<!-- Alerts Tab -->
+<button class="flex flex-col items-center justify-center text-slate-400 hover:text-slate-700 transition-colors relative w-14" type="button">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="text-[10px] font-medium mt-0.5">Alerts</span>
+<span class="absolute top-1 right-3.5 w-1.5 h-1.5 rounded-full bg-brand-gold"></span>
+</button>
+</nav>
+</main>
+<!-- END: MobileDeviceWrapper -->
+<!-- SCRIPT: Mode Toggling, Clean Calculations -->
+<script>
+  let currentMode = 'loan'; // 'loan' or 'gold'
+  let currentPurity = 22;
+  let currentTenure = 12;
+  const benchmarkRate22k = 10463; // per gram
+  const ltvCap = 0.75;
+
+  const modeLoanCard = document.getElementById('mode-loan-card');
+  const modeGoldCard = document.getElementById('mode-gold-card');
+  const loanRadio = document.getElementById('loan-radio');
+  const goldRadio = document.getElementById('gold-radio');
+  const loanInputContainer = document.getElementById('loan-input-container');
+  const goldInputContainer = document.getElementById('gold-input-container');
+  const loanInput = document.getElementById('loan-amount-input');
+  const goldInput = document.getElementById('gold-weight-input');
+  const heroLabel = document.getElementById('hero-output-label');
+  const heroVal = document.getElementById('hero-output-val');
+  const grossVal = document.getElementById('gross-val');
+
+  function selectMode(mode) {
+    currentMode = mode;
+    if (mode === 'loan') {
+      // Loan active
+      modeLoanCard.className = 'relative flex flex-col text-left p-3.5 rounded-2xl bg-white border-2 border-brand-gold shadow-luxe transition-all duration-200';
+      loanRadio.className = 'w-4 h-4 rounded-full border-2 border-brand-gold flex items-center justify-center';
+      loanRadio.innerHTML = '<span class="w-2 h-2 rounded-full bg-brand-gold"></span>';
+
+      // Gold inactive
+      modeGoldCard.className = 'relative flex flex-col text-left p-3.5 rounded-2xl bg-white border border-ivory-border hover:border-slate-300 shadow-luxe transition-all duration-200';
+      goldRadio.className = 'w-4 h-4 rounded-full border border-slate-300';
+      goldRadio.innerHTML = '';
+
+      loanInputContainer.classList.remove('hidden');
+      goldInputContainer.classList.add('hidden');
+      heroLabel.innerText = 'Gold Required to Pledge';
+    } else {
+      // Gold active
+      modeGoldCard.className = 'relative flex flex-col text-left p-3.5 rounded-2xl bg-white border-2 border-brand-gold shadow-luxe transition-all duration-200';
+      goldRadio.className = 'w-4 h-4 rounded-full border-2 border-brand-gold flex items-center justify-center';
+      goldRadio.innerHTML = '<span class="w-2 h-2 rounded-full bg-brand-gold"></span>';
+
+      // Loan inactive
+      modeLoanCard.className = 'relative flex flex-col text-left p-3.5 rounded-2xl bg-white border border-ivory-border hover:border-slate-300 shadow-luxe transition-all duration-200';
+      loanRadio.className = 'w-4 h-4 rounded-full border border-slate-300';
+      loanRadio.innerHTML = '';
+
+      goldInputContainer.classList.remove('hidden');
+      loanInputContainer.classList.add('hidden');
+      heroLabel.innerText = 'Maximum Eligible Loan';
+    }
+    updateCalculations();
+  }
+
+  function adjustAmount(delta) {
+    let val = parseFloat(loanInput.value) || 0;
+    val += delta;
+    if (val < 10000) val = 10000;
+    loanInput.value = val;
+    updateCalculations();
+  }
+
+  function adjustGrams(delta) {
+    let val = parseFloat(goldInput.value) || 0;
+    val += delta;
+    if (val < 1) val = 1;
+    goldInput.value = val.toFixed(2);
+    updateCalculations();
+  }
+
+  function resetInputs() {
+    loanInput.value = 200000;
+    goldInput.value = "25.50";
+    updateCalculations();
+  }
+
+  loanInput.addEventListener('input', updateCalculations);
+  goldInput.addEventListener('input', updateCalculations);
+
+  function setPurity(karat, label, elem) {
+    currentPurity = karat;
+    document.getElementById('purity-desc').innerText = label;
+    document.querySelectorAll('.purity-btn').forEach(b => {
+      b.className = 'purity-btn py-2 rounded-xl border border-ivory-border bg-ivory-muted/60 text-slate-600 text-[12px] font-semibold transition-all';
+    });
+    elem.className = 'purity-btn py-2 rounded-xl border-2 border-brand-gold bg-brand-goldBg text-brand-gold font-bold text-[12px] shadow-xs transition-all';
+    updateCalculations();
+  }
+
+  function setTenure(months, elem) {
+    currentTenure = months;
+    document.querySelectorAll('.tenure-btn').forEach(b => {
+      b.className = 'tenure-btn py-1.5 rounded-xl border border-ivory-border bg-ivory-muted/60 text-slate-600 text-[12px] font-semibold transition-all';
+    });
+    elem.className = 'tenure-btn py-1.5 rounded-xl border-2 border-brand-gold bg-brand-goldBg text-brand-gold font-bold text-[12px] shadow-xs transition-all';
+  }
+
+  function updateCalculations() {
+    const purityMultiplier = currentPurity === 24 ? (24 / 22) : currentPurity === 18 ? (18 / 22) : 1;
+    const effectiveRatePerGram = benchmarkRate22k * purityMultiplier;
+
+    if (currentMode === 'loan') {
+      const loanAmount = parseFloat(loanInput.value) || 0;
+      const goldNeeded = loanAmount / (effectiveRatePerGram * ltvCap);
+      const gross = goldNeeded * effectiveRatePerGram;
+      heroVal.innerHTML = `${goldNeeded.toFixed(2)} <span class="text-[14px] font-semibold text-slate-700">grams (${currentPurity}K)</span>`;
+      grossVal.innerText = `₹${Math.round(gross).toLocaleString('en-IN')}`;
+    } else {
+      const grams = parseFloat(goldInput.value) || 0;
+      const gross = grams * effectiveRatePerGram;
+      const maxLoan = gross * ltvCap;
+      heroVal.innerHTML = `₹${Math.round(maxLoan).toLocaleString('en-IN')} <span class="text-[14px] font-semibold text-slate-700">Max Loan</span>`;
+      grossVal.innerText = `₹${Math.round(gross).toLocaleString('en-IN')}`;
+    }
+  }
+
+  function toggleSort(type) {
+    const rateBtn = document.getElementById('sort-rate-btn');
+    const loanBtn = document.getElementById('sort-loan-btn');
+    if (type === 'rate') {
+      rateBtn.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-brand-gold text-white shadow-xs transition-all';
+      loanBtn.className = 'text-[11px] font-medium px-2.5 py-0.5 rounded-full text-slate-500 hover:text-slate-800 transition-all';
+    } else {
+      loanBtn.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-brand-gold text-white shadow-xs transition-all';
+      rateBtn.className = 'text-[11px] font-medium px-2.5 py-0.5 rounded-full text-slate-500 hover:text-slate-800 transition-all';
+    }
+  }
+</script>
+</body></html>

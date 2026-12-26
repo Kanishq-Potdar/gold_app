@@ -1,0 +1,122 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Suvarna - Price Calculator</title>
+<!-- Google Fonts: Plus Jakarta Sans & Playfair Display -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,500&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<!-- Tailwind CSS CDN with Plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Custom Config -->
+<script data-purpose="tailwind-configuration">
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            serif: ['"Playfair Display"', 'serif'],
+          },
+          colors: {
+            brand: {
+              gold: '#B8892E',
+              goldDark: '#9E7422',
+              goldLight: '#D4AF37',
+              goldBg: '#FDFBF7',
+              goldBorder: '#EED9B3',
+            },
+            ivory: {
+              50: '#FFFFFF',
+              100: '#FCF9F2',
+              200: '#F6F2E8',
+              300: '#EBE5D8',
+              400: '#DFD7C5',
+            },
+            slate: {
+              900: '#0F172A',
+              800: '#1E293B',
+              600: '#475569',
+              500: '#64748B',
+              400: '#94A3B8',
+            }
+          },
+          boxShadow: {
+            'luxe-card': '0 12px 32px -8px rgba(184, 137, 46, 0.08), 0 4px 12px -2px rgba(15, 23, 42, 0.04)',
+            'nav-float': '0 16px 36px -4px rgba(184, 137, 46, 0.12), 0 8px 16px -4px rgba(0, 0, 0, 0.05)',
+            'gold-button': '0 8px 20px -4px rgba(184, 137, 46, 0.35)',
+          }
+        }
+      }
+    }
+  </script>
+<style data-purpose="custom-scrollbars-and-resets">
+    /* Subtle touch scroll optimization for mobile app canvas */
+    body {
+      -webkit-tap-highlight-color: transparent;
+      background-color: #ECE7DC;
+    }
+    input[type=number]::-webkit-inner-spin-button, 
+    input[type=number]::-webkit-outer-spin-button { 
+      -webkit-appearance: none; 
+      margin: 0; 
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-0 sm:p-4 font-sans text-slate-800 antialiased selection:bg-brand-gold/20">
+<!-- BEGIN: MobileDeviceWrapper -->
+<!-- 390px Mobile Viewport Container based on iPhone dimensions -->
+<main class="w-full max-w-[390px] min-h-[844px] bg-[#FCF9F2] relative flex flex-col shadow-2xl overflow-hidden sm:rounded-[44px] border-[6px] border-[#ECE6D9]">
+<!-- BEGIN: iOSStatusBar -->
+<!-- END: iOSStatusBar -->
+<!-- BEGIN: AppHeader -->
+<section class="px-5 pt-2 pb-2 flex items-center justify-between z-20" data-purpose="app-navigation-header"><button aria-label="Go Back" class="w-9 h-9 rounded-full bg-white border border-ivory-300 flex items-center justify-center text-slate-700 shadow-xs active:scale-95 transition" type="button"><svg class="w-4 h-4 stroke-slate-700 stroke-2" fill="none" viewBox="0 0 24 24"><path d="M15 19l-7-7 7-7" stroke-linecap="round" stroke-linejoin="round"></path></svg></button><div class="text-center"><h1 class="text-xs font-bold tracking-[0.2em] uppercase text-slate-800 font-sans">Calculator</h1></div></section>
+<!-- END: AppHeader -->
+<!-- BEGIN: LiveRateBenchmarkTicker -->
+<!-- END: LiveRateBenchmarkTicker -->
+<!-- BEGIN: MainContentScrollArea -->
+<div class="flex-1 overflow-y-auto px-4 pb-28 pt-1 space-y-4 no-scrollbar"><section class="bg-white rounded-3xl p-5 border border-[#ECE5D8] shadow-luxe-card space-y-4" data-purpose="calculator-main-form"><div class="flex items-center justify-between"><h2 class="text-base font-bold text-slate-900 font-sans">Jewellery Valuation</h2><span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border" style="background-color: rgb(238, 242, 246); color: rgb(51, 65, 85); border-color: rgb(203, 213, 225);">Live Index</span></div><form class="space-y-3.5" id="jewellery-calc-form" onsubmit="event.preventDefault();"><div data-purpose="field-metal-type"><label class="block text-[10px] font-bold tracking-wider uppercase text-slate-400 mb-1.5">Metal</label><div class="grid grid-cols-3 gap-1.5 p-1 bg-[#FAF8F4] rounded-xl border border-ivory-200"><button class="py-1.5 px-2 rounded-full text-xs font-semibold text-slate-600 hover:text-slate-900 transition text-center" type="button">Gold</button><button class="py-1.5 px-2 rounded-full text-xs font-semibold text-slate-600 hover:text-slate-900 transition text-center" type="button">Silver</button><button class="py-1.5 px-2 rounded-full text-xs font-bold text-white shadow-xs text-center transition" style="background-color: rgb(46, 59, 78);" type="button">Platinum</button></div></div><div data-purpose="field-purity-selection"><div class="flex justify-between items-center mb-1.5"><label class="text-[10px] font-bold tracking-wider uppercase text-slate-400">Purity</label><span class="text-[10px] text-slate-500 font-medium">95.0% Pure Platinum</span></div><div class="grid grid-cols-3 gap-1.5 p-1 bg-[#FAF8F4] rounded-xl border border-ivory-200"><button class="py-1.5 px-2 rounded-full text-xs font-semibold text-slate-600 hover:text-slate-900 transition text-center" type="button">Pt 900 <span class="text-[9px] text-slate-400 font-normal">(Fine)</span></button><button class="py-1.5 px-2 rounded-full text-xs font-bold text-white shadow-xs text-center transition" style="background-color: rgb(46, 59, 78);" type="button">Pt 950 <span class="text-[9px] text-white/90 font-medium">(95%)</span></button><button class="py-1.5 px-2 rounded-full text-xs font-semibold text-slate-600 hover:text-slate-900 transition text-center" type="button">Pt 999 <span class="text-[9px] text-slate-400 font-normal">(Pure)</span></button></div></div><div data-purpose="field-gross-weight"><div class="flex justify-between items-center mb-1.5"><label class="text-[10px] font-bold tracking-wider uppercase text-slate-400" for="weight-input">Gross Weight</label><div class="flex items-center space-x-1"><button class="text-[10px] px-1.5 py-0.5 bg-[#FAF8F4] border border-ivory-300 rounded text-slate-600 font-medium hover:border-slate-600" type="button">+2g</button><button class="text-[10px] px-1.5 py-0.5 bg-[#FAF8F4] border border-ivory-300 rounded text-slate-600 font-medium hover:border-slate-600" type="button">+5g</button></div></div><div class="relative rounded-xl bg-[#FAF8F4] border border-ivory-300 focus-within:border-brand-gold focus-within:ring-2 focus-within:ring-brand-gold/20 transition"><input class="w-full bg-transparent px-3.5 py-2.5 text-sm font-bold text-slate-900 border-none focus:ring-0 focus:outline-none" id="weight-input" placeholder="10.00" step="0.01" type="number" value="10.00"><span class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-600 bg-white px-2 py-0.5 rounded border border-ivory-200">grams</span></div></div><div class="grid grid-cols-2 gap-2.5"><div data-purpose="field-diamond-weight"><label class="block text-[10px] font-bold tracking-wider uppercase text-slate-400 mb-1.5" for="diamond-input">Diamonds (Optional)</label><div class="relative rounded-xl bg-[#FAF8F4] border border-ivory-300 focus-within:border-brand-gold transition"><input class="w-full bg-transparent px-3 py-2.5 text-xs font-semibold text-slate-800 placeholder:text-slate-400 border-none focus:ring-0 focus:outline-none" id="diamond-input" placeholder="0.00" step="0.01" type="number"><span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-medium text-slate-400">ct</span></div></div><div data-purpose="field-making-charges"><label class="block text-[10px] font-bold tracking-wider uppercase text-slate-400 mb-1.5" for="making-input">Making Charges (VA)</label><div class="relative rounded-xl bg-[#FAF8F4] border border-ivory-300 focus-within:border-brand-gold transition"><input class="w-full bg-transparent px-3 py-2.5 text-xs font-semibold text-slate-800 border-none focus:ring-0 focus:outline-none" id="making-input" placeholder="12" type="number" value="12"><span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-medium text-slate-500 bg-white px-1.5 py-0.5 rounded border border-ivory-200">%</span></div></div></div><div class="pt-1"><button class="w-full py-3 rounded-xl border text-white font-bold text-xs uppercase tracking-[0.16em] shadow-xs hover:brightness-105 active:scale-[0.98] transition flex items-center justify-center space-x-2" style="background-color: rgb(46, 59, 78); border-color: rgb(36, 48, 63);" type="button"><svg class="w-4 h-4 stroke-white stroke-2" fill="none" viewBox="0 0 24 24"><path d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round"></path></svg><span class="text-white">Recalculate Estimate</span></button></div></form></section><section class="bg-white rounded-3xl p-5 border border-[#ECE5D8] shadow-luxe-card space-y-4" data-purpose="estimation-breakdown-card"><div class="flex items-center justify-between border-b border-[#ECE5D8] pb-3"><div class="space-y-0.5"><span class="text-xs font-semibold tracking-wider uppercase text-slate-400 block">Cost Breakdown</span><h3 class="text-xl font-bold text-slate-900 tracking-tight font-sans">Fair Market Estimate</h3></div><span class="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full flex items-center gap-1.5 shadow-xs"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Verified</span></div><div class="space-y-3 text-xs pt-1"><div class="flex justify-between items-center"><div class="flex flex-col"><span class="font-medium text-slate-700">Net Platinum <span class="text-slate-400 font-normal">(10.00g @ ₹4,926)</span></span></div><span class="font-bold text-slate-900">₹49,260.00</span></div><div class="flex justify-between items-center"><div class="flex flex-col"><span class="font-medium text-slate-700">Making Charges <span class="text-slate-400 font-normal">(12%)</span></span></div><span class="font-bold text-slate-900">₹5,911.20</span></div><div class="flex justify-between items-center"><div class="flex flex-col"><span class="font-medium text-slate-700">Statutory GST <span class="text-slate-400 font-normal">(3%)</span></span></div><span class="font-bold text-slate-900">₹1,655.14</span></div></div><div class="bg-gradient-to-br from-[#F8FAFC] via-[#FFFFFF] to-[#F1F5F9] border border-slate-200 rounded-2xl p-4 flex items-center justify-between mt-1 shadow-xs"><div><span class="text-xs font-semibold tracking-wider uppercase text-slate-500 block">Estimated Total Price</span><div class="text-3xl font-bold text-slate-900 tracking-tight mt-1">₹56,826</div><p class="text-xs font-medium text-slate-500 mt-1">Includes hallmark &amp; statutory taxes</p></div><div class="w-10 h-10 rounded-xl border flex items-center justify-center shadow-xs" style="background-color: rgb(238, 242, 246); border-color: rgb(203, 213, 225); color: rgb(46, 59, 78);"><svg class="w-5 h-5 stroke-current stroke-2" fill="none" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" stroke-linecap="round" stroke-linejoin="round"></path></svg></div></div></section></div>
+<!-- END: MainContentScrollArea -->
+<!-- BEGIN: FloatingBottomNavigation -->
+<!-- Floating Navigation Bar precisely matching SCREEN_10 design -->
+<nav class="absolute bottom-5 left-4 right-4 z-40 bg-white/95 backdrop-blur-md rounded-full px-6 py-2.5 border border-[#ECE5D8] shadow-nav-float flex items-center justify-between" data-purpose="floating-nav-bar">
+<!-- Tab 1: Home -->
+<a class="flex flex-col items-center text-slate-400 hover:text-slate-700 transition group" href="#">
+<svg class="w-5 h-5 stroke-current stroke-[1.75]" fill="none" viewBox="0 0 24 24">
+<path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span class="text-[9px] font-semibold mt-1 tracking-tight">Home</span>
+</a>
+<!-- Tab 2: Calculator (ACTIVE) -->
+<a class="flex flex-col items-center transition" href="#" style="color: rgb(46, 59, 78);"><svg class="w-5 h-5 stroke-current stroke-[2]" fill="none" viewBox="0 0 24 24"><path d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round"></path></svg><span class="text-[9px] font-bold mt-1 tracking-tight" style="color: #2e3b4e;">Calculator</span></a>
+<!-- Tab 3: Tools -->
+<a class="flex flex-col items-center text-slate-400 hover:text-slate-700 transition group" href="#">
+<svg class="w-5 h-5 stroke-current stroke-[1.75]" fill="none" viewBox="0 0 24 24">
+<path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span class="text-[9px] font-semibold mt-1 tracking-tight">Tools</span>
+</a>
+<!-- Tab 4: Alerts -->
+<a class="flex flex-col items-center text-slate-400 hover:text-slate-700 transition group" href="#">
+<div class="relative">
+<svg class="w-5 h-5 stroke-current stroke-[1.75]" fill="none" viewBox="0 0 24 24">
+<path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span class="absolute -top-1 -right-1 w-2 h-2 rounded-full" style="background-color: rgb(46, 59, 78);"></span>
+</div>
+<span class="text-[9px] font-semibold mt-1 tracking-tight">Alerts</span>
+</a>
+</nav>
+<!-- END: FloatingBottomNavigation -->
+<!-- BEGIN: iOSHomeIndicator -->
+<div class="absolute bottom-1 inset-x-0 flex justify-center items-center pointer-events-none pb-1 z-50">
+<div class="w-32 h-1 bg-slate-900/20 rounded-full"></div>
+</div>
+<!-- END: iOSHomeIndicator -->
+</main>
+<!-- END: MobileDeviceWrapper -->
+
+
+</body></html>
