@@ -26,20 +26,46 @@ class JewellerMarkup {
   final double value;
 }
 
-/// INR spot quote normalized to grams. Gold input is the 24K basis.
-/// Silver and platinum keep the quoted rate without a purity adjustment.
-class SpotQuote {
-  SpotQuote.fromInr({
+enum RateSource {
+  ibja('IBJA'),
+  spot('Spot');
+
+  const RateSource(this.label);
+  final String label;
+
+  static RateSource forMetal(Metal metal) =>
+      metal == Metal.platinum ? spot : ibja;
+}
+
+const rateExclusions = 'excl. GST and making charges';
+
+/// A quote normalized to INR/g. Fineness describes the original quote basis.
+class MarketQuote {
+  MarketQuote.fromInr({
     required this.metal,
+    required this.source,
     required double price,
     required PriceUnit unit,
+    required this.fineness,
   }) : inrPerGram = _positive(
           _positive(price, 'price') /
               (unit == PriceUnit.troyOunce ? gramsPerTroyOunce : 1.0),
           'price per gram',
-        );
+        ) {
+    if (source != RateSource.forMetal(metal)) {
+      throw ArgumentError.value(
+          source, 'source', 'Unexpected source for metal');
+    }
+    if ((fineness != null && (fineness! <= 0 || fineness! > 1000)) ||
+        (source == RateSource.ibja && fineness == null)) {
+      throw ArgumentError.value(fineness, 'fineness',
+          'Expected quote fineness in parts per thousand');
+    }
+  }
 
   final Metal metal;
+  final RateSource source;
+  final int? fineness;
   final double inrPerGram;
 
   PriceEstimate estimate({GoldPurity? purity, JewellerMarkup? markup}) {
@@ -48,23 +74,35 @@ class SpotQuote {
           purity, 'purity', 'Only gold has karat options');
     }
     final goldPurity = purity ?? GoldPurity.k22;
-    final spot = _positive(
-      metal == Metal.gold ? inrPerGram * (goldPurity.karats / 24) : inrPerGram,
+    final reference = _positive(
+      metal == Metal.gold
+          ? inrPerGram * (goldPurity.fineness / fineness!)
+          : inrPerGram,
       'purity-adjusted rate',
     );
     final adjusted = switch (markup?.type) {
-      null => spot,
-      MarkupType.perGram => spot + markup!.value,
-      MarkupType.percent => spot * (1 + markup!.value / 100),
+      null => reference,
+      MarkupType.perGram => reference + markup!.value,
+      MarkupType.percent => reference * (1 + markup!.value / 100),
     };
-    return PriceEstimate._(spot, _positive(adjusted, 'rate with markup'));
+    return PriceEstimate._(reference, _positive(adjusted, 'rate with markup'));
+  }
+
+  double changeSince(MarketQuote previous, {GoldPurity? purity}) {
+    if (previous.metal != metal ||
+        previous.source != source ||
+        (metal != Metal.gold && previous.fineness != fineness)) {
+      throw ArgumentError('Previous quote is not comparable');
+    }
+    return estimate(purity: purity).referenceInrPerGram -
+        previous.estimate(purity: purity).referenceInrPerGram;
   }
 }
 
 class PriceEstimate {
-  const PriceEstimate._(this.spotInrPerGram, this.adjustedInrPerGram);
+  const PriceEstimate._(this.referenceInrPerGram, this.adjustedInrPerGram);
 
-  final double spotInrPerGram;
+  final double referenceInrPerGram;
   final double adjustedInrPerGram;
 
   double valueForGrams(double grams) => _positive(

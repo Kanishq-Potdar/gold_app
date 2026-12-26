@@ -1,0 +1,5 @@
+project_id = "gold-app"
+
+[functions.sync-metal-prices]
+# The handler requires the dedicated server-to-server token.
+verify_jwt = false

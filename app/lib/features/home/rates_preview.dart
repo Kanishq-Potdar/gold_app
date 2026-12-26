@@ -4,6 +4,7 @@ import '../../app/metal.dart';
 import '../../app/suvarna_theme.dart';
 import '../../core/format_inr.dart';
 import '../../data/rate_fixtures.dart';
+import '../../domain/pricing.dart';
 import 'sample_trend.dart';
 
 class RatesPreview extends StatelessWidget {
@@ -24,6 +25,12 @@ class RatesPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final type = Theme.of(context).textTheme;
     final primary = Theme.of(context).colorScheme.primary;
+    final change = sampleChange(metal, purity);
+    final changeSign = change < 0
+        ? '−'
+        : change > 0
+            ? '+'
+            : '';
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
@@ -61,7 +68,7 @@ class RatesPreview extends StatelessWidget {
                       if (metal == Metal.gold)
                         _PurityPicker(
                             purity: purity, onChanged: onPurityChanged)
-                      else
+                      else if (metal.standard != null)
                         _Pill(
                           label: metal.standard!,
                           fill: metal.tint,
@@ -76,6 +83,17 @@ class RatesPreview extends StatelessWidget {
                 label: 'Sample rates',
                 fill: SuvarnaTheme.inset,
                 color: SuvarnaTheme.muted,
+              ),
+              const SizedBox(height: SuvarnaTheme.small),
+              Text(
+                '${RateSource.forMetal(metal).label} · Last checked 26 Dec 2026, 9:30 pm IST (sample)',
+                style: type.bodySmall,
+              ),
+              Text(rateExclusions, style: type.bodySmall),
+              const SizedBox(height: SuvarnaTheme.small),
+              Text(
+                '$changeSign₹${formatInr(change.abs())}/g since previous sample',
+                style: type.labelLarge?.copyWith(color: primary),
               ),
               const SizedBox(height: SuvarnaTheme.margin),
               SampleTrend(metal: metal),
@@ -116,7 +134,13 @@ class RatesPreview extends StatelessWidget {
                                     style: type.labelSmall
                                         ?.copyWith(color: other.accent)),
                                 const SizedBox(height: 2),
-                                Text(other.standard ?? purity.label,
+                                Text(
+                                    switch (other) {
+                                      Metal.gold => 'IBJA · ${purity.label}',
+                                      Metal.silver =>
+                                        'IBJA · ${other.standard}',
+                                      Metal.platinum => 'Spot',
+                                    },
                                     style: type.bodySmall
                                         ?.copyWith(color: SuvarnaTheme.muted)),
                                 const SizedBox(height: 5),

@@ -1,7 +1,7 @@
 enum Metal {
   gold('Gold', null),
   silver('Silver', '999 fine'),
-  platinum('Platinum', 'Pt999 fine');
+  platinum('Platinum', null);
 
   const Metal(this.label, this.standard);
 
@@ -10,14 +10,15 @@ enum Metal {
 }
 
 enum GoldPurity {
-  k24(24),
-  k22(22),
-  k18(18),
-  k14(14);
+  k24(24, 999),
+  k22(22, 916),
+  k18(18, 750),
+  k14(14, 585);
 
-  const GoldPurity(this.karats);
+  const GoldPurity(this.karats, this.fineness);
 
   final int karats;
+  final int fineness;
 
   String get label => '${karats}K';
 }
