@@ -44,9 +44,10 @@ abstract final class SuvarnaTheme {
         metal == Metal.gold ? const Color(0xFF80570D) : metal.accent;
     const textTheme = TextTheme(
       displaySmall: TextStyle(
-          fontFamily: 'Playfair Display',
+          fontFamily: 'Manrope',
           fontSize: 38,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w800,
+          fontVariations: [FontVariation('wght', 800)],
           height: 44 / 38,
           letterSpacing: -.76),
       headlineSmall: TextStyle(
@@ -55,9 +56,10 @@ abstract final class SuvarnaTheme {
           fontWeight: FontWeight.w600,
           height: 34 / 28),
       titleLarge: TextStyle(
-          fontFamily: 'Playfair Display',
+          fontFamily: 'Manrope',
           fontSize: 22,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w800,
+          fontVariations: [FontVariation('wght', 800)],
           height: 28 / 22),
       bodyMedium: TextStyle(fontSize: 13, height: 18 / 13),
       labelLarge: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),

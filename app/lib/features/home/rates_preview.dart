@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/metal.dart';
 import '../../app/suvarna_theme.dart';
+import '../../core/format_inr.dart';
 import '../../data/rate_fixtures.dart';
 import 'sample_trend.dart';
 
@@ -179,7 +180,7 @@ class _PriceLine extends StatelessWidget {
                 text: '₹',
                 style: TextStyle(
                     fontFamily: 'Manrope', fontSize: price.fontSize! * .8)),
-            TextSpan(text: sampleRate(metal, purity)),
+            TextSpan(text: formatInr(sampleRate(metal, purity))),
           ],
         )),
         Text(hero ? '/ gram' : '/ g',

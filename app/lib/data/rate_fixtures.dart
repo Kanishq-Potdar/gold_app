@@ -1,13 +1,15 @@
-import '../app/metal.dart';
+import '../domain/metal.dart';
+import '../domain/pricing.dart';
 
-// Preformatted display fixtures. The pricing rules are implemented in Step 2.
-String sampleRate(Metal metal, GoldPurity purity) => switch (metal) {
-  Metal.gold => switch (purity) {
-    GoldPurity.k24 => '12,450.00',
-    GoldPurity.k22 => '11,412.50',
-    GoldPurity.k18 => '9,337.50',
-    GoldPurity.k14 => '7,262.50',
-  },
-  Metal.silver => '173.00',
-  Metal.platinum => '4,926.00',
+// Sample INR per gram. Gold is stored once at its 24K basis.
+const _sampleInrPerGram = {
+  Metal.gold: 12450.0,
+  Metal.silver: 173.0,
+  Metal.platinum: 4926.0,
 };
+
+double sampleRate(Metal metal, GoldPurity purity) => SpotQuote.fromInr(
+      metal: metal,
+      price: _sampleInrPerGram[metal]!,
+      unit: PriceUnit.gram,
+    ).estimate(purity: metal == Metal.gold ? purity : null).spotInrPerGram;
