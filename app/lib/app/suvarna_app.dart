@@ -1,14 +1,26 @@
 import 'package:flutter/material.dart';
 
 import '../data/home_rates.dart';
+import '../data/markup_store.dart';
+import '../domain/check_schedule.dart';
+import '../domain/pricing.dart';
+import '../features/calculator/price_calculator.dart';
 import '../features/home/rates_home.dart';
+import '../features/markup/markup_editor.dart';
 import 'metal.dart';
 import 'suvarna_theme.dart';
 
 class SuvarnaApp extends StatefulWidget {
-  const SuvarnaApp({super.key, required this.repository});
+  const SuvarnaApp({
+    super.key,
+    required this.repository,
+    this.markupStore,
+    this.schedule = const CheckSchedule(),
+  });
 
   final HomeRatesRepository repository;
+  final MarkupStore? markupStore;
+  final CheckSchedule schedule;
 
   @override
   State<SuvarnaApp> createState() => _SuvarnaAppState();
@@ -18,6 +30,45 @@ class _SuvarnaAppState extends State<SuvarnaApp> {
   Metal _metal = Metal.gold;
   GoldPurity _purity = GoldPurity.k22;
   int _tab = 0;
+  HomeRates? _rates;
+  final _markups = <Metal, JewellerMarkup?>{};
+  bool _markupsLoaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMarkups();
+  }
+
+  Future<void> _loadMarkups() async {
+    final store = widget.markupStore;
+    if (store == null) return;
+    final saved = await Future.wait(Metal.values.map(store.load));
+    if (!mounted) return;
+    setState(() {
+      for (var i = 0; i < Metal.values.length; i++) {
+        _markups[Metal.values[i]] = saved[i];
+      }
+      _markupsLoaded = true;
+    });
+  }
+
+  void _editMarkup(BuildContext context) {
+    final metal = _metal;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => MarkupEditor(
+        metal: metal,
+        initial: _markups[metal],
+        onSave: (markup) async {
+          await widget.markupStore!.save(metal, markup);
+          if (mounted) setState(() => _markups[metal] = markup);
+        },
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,15 +90,33 @@ class _SuvarnaAppState extends State<SuvarnaApp> {
               child: IndexedStack(
                 index: _tab,
                 children: [
-                  RatesHome(
-                    repository: widget.repository,
+                  Builder(
+                      builder: (context) => RatesHome(
+                            repository: widget.repository,
+                            metal: _metal,
+                            purity: _purity,
+                            onMetalChanged: (metal) =>
+                                setState(() => _metal = metal),
+                            onPurityChanged: (purity) =>
+                                setState(() => _purity = purity),
+                            onRatesChanged: (rates) =>
+                                setState(() => _rates = rates),
+                            schedule: widget.schedule,
+                            markup: _markups[_metal],
+                            onEditMarkup: _markupsLoaded
+                                ? () => _editMarkup(context)
+                                : null,
+                          )),
+                  PriceCalculator(
+                    rates: _rates,
                     metal: _metal,
                     purity: _purity,
+                    markup: _markups[_metal],
+                    schedule: widget.schedule,
                     onMetalChanged: (metal) => setState(() => _metal = metal),
                     onPurityChanged: (purity) =>
                         setState(() => _purity = purity),
                   ),
-                  const Center(child: Text('Price Calculator · coming later')),
                   const Center(child: Text('Tools · coming later')),
                 ],
               ),

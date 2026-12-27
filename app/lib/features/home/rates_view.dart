@@ -4,6 +4,7 @@ import '../../app/metal.dart';
 import '../../app/suvarna_theme.dart';
 import '../../core/format_inr.dart';
 import '../../data/home_rates.dart';
+import '../../domain/check_schedule.dart';
 import '../../domain/pricing.dart';
 
 class RatesView extends StatelessWidget {
@@ -17,6 +18,9 @@ class RatesView extends StatelessWidget {
     required this.purity,
     required this.onMetalChanged,
     required this.onPurityChanged,
+    required this.schedule,
+    required this.markup,
+    required this.onEditMarkup,
   });
 
   final HomeRates rates;
@@ -27,6 +31,9 @@ class RatesView extends StatelessWidget {
   final GoldPurity purity;
   final ValueChanged<Metal> onMetalChanged;
   final ValueChanged<GoldPurity> onPurityChanged;
+  final CheckSchedule schedule;
+  final JewellerMarkup? markup;
+  final VoidCallback? onEditMarkup;
 
   @override
   Widget build(BuildContext context) {
@@ -34,11 +41,25 @@ class RatesView extends StatelessWidget {
     final primary = Theme.of(context).colorScheme.primary;
     final selected = rates[metal];
     final change = selected.change(purity);
-    final changeSign = change == null || change == 0
-        ? ''
-        : change < 0
-            ? '−'
-            : '+';
+    final markupLabel = switch (markup?.type) {
+      MarkupType.perGram => '+₹${formatInr(markup!.value)}/g',
+      MarkupType.percent => '+${markup!.value}%',
+      null => 'Not set',
+    };
+    String? localEstimate;
+    if (markup != null) {
+      try {
+        final rate = selected.quote
+            .estimate(
+              purity: metal == Metal.gold ? purity : null,
+              markup: markup,
+            )
+            .adjustedInrPerGram;
+        localEstimate = 'Local estimate · ₹${formatInr(rate)}/g';
+      } on ArgumentError {
+        localEstimate = 'Markup is too large for this rate';
+      }
+    }
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
@@ -102,12 +123,14 @@ class RatesView extends StatelessWidget {
               const SizedBox(height: SuvarnaTheme.small),
               if (change != null)
                 Text(
-                  '$changeSign₹${formatInr(change.abs())}/g since previous rate',
+                  roundInrToPaise(change.abs()) == 0
+                      ? 'No change'
+                      : '${change < 0 ? '−' : '+'}₹${formatInr(change.abs())}/g since previous rate',
                   style: type.labelLarge?.copyWith(color: primary),
                 ),
-              if (selected.isStale(DateTime.now()))
+              if (schedule.missedCheck(selected.lastChecked, DateTime.now()))
                 const _Pill(
-                  label: 'Stale · checked 24 hours ago or earlier',
+                  label: 'Stale · an expected check was missed',
                   fill: SuvarnaTheme.inset,
                   color: SuvarnaTheme.muted,
                 ),
@@ -189,16 +212,19 @@ class RatesView extends StatelessWidget {
             radius: SuvarnaTheme.tileRadius,
             shadows: const [],
           ),
-          padding: const EdgeInsets.all(SuvarnaTheme.margin),
-          child: Row(
-            children: [
-              Icon(Icons.storefront_outlined, color: primary, size: 20),
-              const SizedBox(width: SuvarnaTheme.gutter),
-              const Expanded(child: Text('Local jeweller markup')),
-              const SizedBox(width: SuvarnaTheme.small),
-              Text('Not set',
-                  style: type.labelLarge?.copyWith(color: SuvarnaTheme.muted)),
-            ],
+          child: Material(
+            color: Colors.transparent,
+            child: ListTile(
+              shape: const RoundedRectangleBorder(
+                  borderRadius: SuvarnaTheme.tileRadius),
+              onTap: onEditMarkup,
+              leading:
+                  Icon(Icons.storefront_outlined, color: primary, size: 20),
+              title: const Text('Local jeweller markup'),
+              subtitle: localEstimate == null ? null : Text(localEstimate),
+              trailing: Text(markupLabel,
+                  style: type.labelLarge?.copyWith(color: primary)),
+            ),
           ),
         ),
       ],

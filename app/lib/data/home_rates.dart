@@ -21,9 +21,6 @@ class HomeRate {
   final DateTime lastChecked;
   final MarketQuote? previous;
 
-  bool isStale(DateTime now) =>
-      now.difference(lastChecked) >= const Duration(hours: 24);
-
   double amount(GoldPurity purity) => quote
       .estimate(purity: quote.metal == Metal.gold ? purity : null)
       .referenceInrPerGram;

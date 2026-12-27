@@ -36,6 +36,6 @@ scoped to the origin. For Android, select your configured device in place of
    should show that there are no saved prices, then offer Retry. It should
    never show sample prices. Restore network access and retry.
 
-Home labels data stale 24 hours after the backend's last check, including
-on weekends. A manual refresh reads the cache view in Supabase. It does
+Home labels data stale only after an expected publication check is missed.
+A manual refresh reads the cache view in Supabase. It does
 not call metals.dev or trigger ingestion.

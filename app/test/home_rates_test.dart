@@ -7,7 +7,10 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:suvarna/app/suvarna_app.dart';
 import 'package:suvarna/data/home_rates.dart';
+import 'package:suvarna/data/markup_store.dart';
+import 'package:suvarna/domain/check_schedule.dart';
 import 'package:suvarna/domain/metal.dart';
+import 'package:suvarna/domain/pricing.dart';
 
 const project = 'https://pkxluqzhxtrjekyzvvir.supabase.co';
 const key = 'sb_publishable_test_fixture';
@@ -55,7 +58,7 @@ class PageRepository implements HomeRatesRepository {
 }
 
 void main() {
-  const ageBoundary = '2026-12-24T06:45:00Z';
+  const ageBoundary = '2026-12-23T12:00:00Z';
   late Map<String, String> cache;
 
   setUp(() => cache = {});
@@ -119,9 +122,49 @@ void main() {
   test('staleness uses the backend check time, not the device cache time', () {
     final rate = HomeRates.decode(jsonEncode(publishedRows()))[Metal.gold];
     final boundary = DateTime.parse(ageBoundary);
+    const schedule = CheckSchedule();
     expect(
-        rate.isStale(boundary.subtract(const Duration(seconds: 1))), isFalse);
-    expect(rate.isStale(boundary), isTrue);
+        schedule.missedCheck(
+            rate.lastChecked, boundary.subtract(const Duration(seconds: 1))),
+        isFalse);
+    expect(schedule.missedCheck(rate.lastChecked, boundary), isTrue);
+  });
+
+  test('weekends and publication holidays add no expected checks', () {
+    const schedule = CheckSchedule();
+    final checked = DateTime.parse('2026-12-24T11:45:01Z');
+    expect(
+        schedule.missedCheck(checked, DateTime.parse('2026-12-25T18:00:00Z')),
+        isFalse);
+    expect(
+        schedule.missedCheck(checked, DateTime.parse('2026-12-27T18:00:00Z')),
+        isFalse);
+    expect(
+        schedule.missedCheck(checked, DateTime.parse('2026-12-28T06:59:59Z')),
+        isFalse);
+    expect(
+        schedule.missedCheck(checked, DateTime.parse('2026-12-28T07:00:00Z')),
+        isTrue);
+    final friday = DateTime.parse('2027-01-08T11:45:01Z');
+    final custom = CheckSchedule(holidays: {'2027-01-11'});
+    expect(custom.missedCheck(friday, DateTime.parse('2027-01-11T18:00:00Z')),
+        isFalse);
+    expect(custom.missedCheck(friday, DateTime.parse('2027-01-12T07:00:00Z')),
+        isTrue);
+  });
+
+  testWidgets('zero change displays No change without a zero price delta',
+      (tester) async {
+    final rows = publishedRows();
+    rows.first['previous_price_inr_per_gram'] =
+        rows.first['price_inr_per_gram'];
+    final repo = PageRepository(HomeRates.decode(jsonEncode(rows)));
+    await tester.pumpWidget(SuvarnaApp(repository: repo));
+    await tester.pump();
+    expect(find.text('No change'), findsOneWidget);
+    expect(find.textContaining('₹0.00/g'), findsNothing);
+    repo.result.completeError(RatesFailure.offline);
+    await tester.pumpAndSettle();
   });
 
   test('rejects non-publishable credentials before HTTP or cache reads',
@@ -175,6 +218,74 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Platinum'), findsOneWidget);
     expect(find.text('Spot'), findsOneWidget);
+    expect(repo.refreshes, 1);
+  });
+
+  test(
+      'markup storage preserves units, resets one metal and reloads independently',
+      () async {
+    MarkupStore open() => MarkupStore(
+          (key) async => cache[key],
+          (key, value) async {
+            cache[key] = value;
+          },
+          (key) async {
+            cache.remove(key);
+          },
+        );
+    await open().save(Metal.gold, JewellerMarkup.perGram(40));
+    await open().save(Metal.silver, JewellerMarkup.percent(2.5));
+    expect((await open().load(Metal.gold))?.value, 40);
+    expect((await open().load(Metal.silver))?.type, MarkupType.percent);
+    expect((await open().load(Metal.silver))?.value, 2.5);
+    expect(await open().load(Metal.platinum), isNull);
+    await open().save(Metal.gold, null);
+    expect(await open().load(Metal.gold), isNull);
+    expect((await open().load(Metal.silver))?.value, 2.5);
+  });
+
+  testWidgets('Home saves markup and calculator uses it in both directions',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 900);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final store = MarkupStore(
+      (key) async => cache[key],
+      (key, value) async {
+        cache[key] = value;
+      },
+      (key) async {
+        cache.remove(key);
+      },
+    );
+    final repo = PageRepository(HomeRates.decode(jsonEncode(publishedRows())));
+    await tester.pumpWidget(SuvarnaApp(repository: repo, markupStore: store));
+    await tester.pump();
+    repo.result.complete(HomeRates.decode(jsonEncode(publishedRows())));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Local jeweller markup'));
+    await tester.tap(find.text('Local jeweller markup'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).hitTestable(), '-40');
+    await tester.tap(find.text('Save markup'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a non-negative amount.'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).hitTestable(), '40');
+    await tester.tap(find.text('Save markup'));
+    await tester.pumpAndSettle();
+    expect(find.text('Local estimate · ₹9,200.00/g'), findsOneWidget);
+
+    await tester.tap(find.text('Calculator'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).hitTestable(), '2');
+    await tester.pumpAndSettle();
+    expect(find.text('₹18,400.00'), findsOneWidget);
+    await tester.tap(find.text('Rupees → Grams'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).hitTestable(), '18400');
+    await tester.pumpAndSettle();
+    expect(find.text('2.0000 g'), findsOneWidget);
     expect(repo.refreshes, 1);
   });
 }

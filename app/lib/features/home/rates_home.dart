@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../../app/metal.dart';
 import '../../data/home_rates.dart';
+import '../../domain/check_schedule.dart';
+import '../../domain/pricing.dart';
 import 'rates_view.dart';
 
 class RatesHome extends StatefulWidget {
@@ -14,6 +16,10 @@ class RatesHome extends StatefulWidget {
     required this.purity,
     required this.onMetalChanged,
     required this.onPurityChanged,
+    required this.schedule,
+    required this.markup,
+    required this.onEditMarkup,
+    required this.onRatesChanged,
   });
 
   final HomeRatesRepository repository;
@@ -21,6 +27,10 @@ class RatesHome extends StatefulWidget {
   final GoldPurity purity;
   final ValueChanged<Metal> onMetalChanged;
   final ValueChanged<GoldPurity> onPurityChanged;
+  final CheckSchedule schedule;
+  final JewellerMarkup? markup;
+  final VoidCallback? onEditMarkup;
+  final ValueChanged<HomeRates> onRatesChanged;
 
   @override
   State<RatesHome> createState() => _RatesHomeState();
@@ -44,7 +54,10 @@ class _RatesHomeState extends State<RatesHome> {
   Future<void> _load() async {
     final cached = await widget.repository.cached();
     if (!mounted) return;
-    if (cached != null) setState(() => _rates = cached);
+    if (cached != null) {
+      setState(() => _rates = cached);
+      widget.onRatesChanged(cached);
+    }
     await _fetch();
   }
 
@@ -71,6 +84,7 @@ class _RatesHomeState extends State<RatesHome> {
       _failure = failure;
       _refreshing = false;
     });
+    if (result != null) widget.onRatesChanged(result);
   }
 
   @override
@@ -118,6 +132,9 @@ class _RatesHomeState extends State<RatesHome> {
       onRefresh: _refresh,
       refreshing: _refreshing,
       message: message,
+      schedule: widget.schedule,
+      markup: widget.markup,
+      onEditMarkup: widget.onEditMarkup,
     );
   }
 }
