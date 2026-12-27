@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 
-import '../features/home/rates_preview.dart';
+import '../data/home_rates.dart';
+import '../features/home/rates_home.dart';
 import 'metal.dart';
 import 'suvarna_theme.dart';
 
 class SuvarnaApp extends StatefulWidget {
-  const SuvarnaApp({super.key});
+  const SuvarnaApp({super.key, required this.repository});
+
+  final HomeRatesRepository repository;
 
   @override
   State<SuvarnaApp> createState() => _SuvarnaAppState();
@@ -33,18 +36,21 @@ class _SuvarnaAppState extends State<SuvarnaApp> {
             child: ConstrainedBox(
               constraints:
                   const BoxConstraints(maxWidth: SuvarnaTheme.maxWidth),
-              child: switch (_tab) {
-                0 => RatesPreview(
+              child: IndexedStack(
+                index: _tab,
+                children: [
+                  RatesHome(
+                    repository: widget.repository,
                     metal: _metal,
                     purity: _purity,
                     onMetalChanged: (metal) => setState(() => _metal = metal),
                     onPurityChanged: (purity) =>
                         setState(() => _purity = purity),
                   ),
-                1 =>
                   const Center(child: Text('Price Calculator · coming later')),
-                _ => const Center(child: Text('Tools · coming later')),
-              },
+                  const Center(child: Text('Tools · coming later')),
+                ],
+              ),
             ),
           ),
         ),

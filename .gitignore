@@ -13,3 +13,4 @@ build/
 coverage/
 .flutter-plugins-dependencies
 local.properties
+.gitignore

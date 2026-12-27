@@ -1,0 +1,123 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../../app/metal.dart';
+import '../../data/home_rates.dart';
+import 'rates_view.dart';
+
+class RatesHome extends StatefulWidget {
+  const RatesHome({
+    super.key,
+    required this.repository,
+    required this.metal,
+    required this.purity,
+    required this.onMetalChanged,
+    required this.onPurityChanged,
+  });
+
+  final HomeRatesRepository repository;
+  final Metal metal;
+  final GoldPurity purity;
+  final ValueChanged<Metal> onMetalChanged;
+  final ValueChanged<GoldPurity> onPurityChanged;
+
+  @override
+  State<RatesHome> createState() => _RatesHomeState();
+}
+
+class _RatesHomeState extends State<RatesHome> {
+  HomeRates? _rates;
+  RatesFailure? _failure;
+  bool _refreshing = true;
+  late final Timer _freshnessTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _freshnessTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (_rates != null) setState(() {});
+    });
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    final cached = await widget.repository.cached();
+    if (!mounted) return;
+    if (cached != null) setState(() => _rates = cached);
+    await _fetch();
+  }
+
+  Future<void> _refresh() async {
+    if (_refreshing) return;
+    setState(() {
+      _refreshing = true;
+      _failure = null;
+    });
+    await _fetch();
+  }
+
+  Future<void> _fetch() async {
+    HomeRates? result;
+    RatesFailure? failure;
+    try {
+      result = await widget.repository.refresh();
+    } on RatesFailure catch (error) {
+      failure = error;
+    }
+    if (!mounted) return;
+    setState(() {
+      _rates = result ?? _rates;
+      _failure = failure;
+      _refreshing = false;
+    });
+  }
+
+  @override
+  void dispose() {
+    _freshnessTimer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rates = _rates;
+    final message = switch (_failure) {
+      RatesFailure.offline => rates == null
+          ? "Offline or network unavailable. No saved prices."
+          : "Offline or network unavailable. Showing last saved prices.",
+      RatesFailure.configuration => 'Check the Supabase app configuration.',
+      RatesFailure.empty => 'No prices have been published yet.',
+      RatesFailure.unavailable => 'Could not refresh prices.',
+      null => null,
+    };
+    if (rates == null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_refreshing) const CircularProgressIndicator(),
+              const SizedBox(height: 12),
+              Text(_refreshing ? 'Loading prices…' : message!,
+                  textAlign: TextAlign.center),
+              if (!_refreshing)
+                TextButton(onPressed: _refresh, child: const Text('Retry')),
+            ],
+          ),
+        ),
+      );
+    }
+    return RatesView(
+      rates: rates,
+      metal: widget.metal,
+      purity: widget.purity,
+      onMetalChanged: widget.onMetalChanged,
+      onPurityChanged: widget.onPurityChanged,
+      onRefresh: _refresh,
+      refreshing: _refreshing,
+      message: message,
+    );
+  }
+}

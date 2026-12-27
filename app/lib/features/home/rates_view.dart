@@ -3,19 +3,26 @@ import 'package:flutter/material.dart';
 import '../../app/metal.dart';
 import '../../app/suvarna_theme.dart';
 import '../../core/format_inr.dart';
-import '../../data/rate_fixtures.dart';
+import '../../data/home_rates.dart';
 import '../../domain/pricing.dart';
-import 'sample_trend.dart';
 
-class RatesPreview extends StatelessWidget {
-  const RatesPreview({
+class RatesView extends StatelessWidget {
+  const RatesView({
     super.key,
+    required this.rates,
+    required this.onRefresh,
+    required this.refreshing,
+    required this.message,
     required this.metal,
     required this.purity,
     required this.onMetalChanged,
     required this.onPurityChanged,
   });
 
+  final HomeRates rates;
+  final VoidCallback onRefresh;
+  final bool refreshing;
+  final String? message;
   final Metal metal;
   final GoldPurity purity;
   final ValueChanged<Metal> onMetalChanged;
@@ -25,16 +32,24 @@ class RatesPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final type = Theme.of(context).textTheme;
     final primary = Theme.of(context).colorScheme.primary;
-    final change = sampleChange(metal, purity);
-    final changeSign = change < 0
-        ? '−'
-        : change > 0
-            ? '+'
-            : '';
+    final selected = rates[metal];
+    final change = selected.change(purity);
+    final changeSign = change == null || change == 0
+        ? ''
+        : change < 0
+            ? '−'
+            : '+';
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
       children: [
+        if (refreshing) const LinearProgressIndicator(),
+        if (message != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child:
+                Text(message!, style: type.bodyMedium, semanticsLabel: message),
+          ),
         Container(
           decoration: SuvarnaTheme.panel(
             outline: Color.lerp(SuvarnaTheme.border, metal.accent, .32)!,
@@ -68,35 +83,42 @@ class RatesPreview extends StatelessWidget {
                       if (metal == Metal.gold)
                         _PurityPicker(
                             purity: purity, onChanged: onPurityChanged)
-                      else if (metal.standard != null)
+                      else if (selected.quote.fineness != null)
                         _Pill(
-                          label: metal.standard!,
+                          label: '${selected.quote.fineness} fine',
                           fill: metal.tint,
                           color: primary,
                         ),
                     ],
                   )),
               const SizedBox(height: SuvarnaTheme.small),
-              _PriceLine(metal: metal, purity: purity, hero: true),
+              _PriceLine(
+                  metal: metal, amount: selected.amount(purity), hero: true),
               const SizedBox(height: SuvarnaTheme.small),
-              const _Pill(
-                label: 'Sample rates',
-                fill: SuvarnaTheme.inset,
-                color: SuvarnaTheme.muted,
-              ),
-              const SizedBox(height: SuvarnaTheme.small),
-              Text(
-                '${RateSource.forMetal(metal).label} · Last checked 26 Dec 2026, 9:30 pm IST (sample)',
-                style: type.bodySmall,
-              ),
+              Text(selected.quote.source.label, style: type.labelLarge),
+              Text('Last checked ${_formatIst(selected.lastChecked)}',
+                  style: type.bodySmall),
               Text(rateExclusions, style: type.bodySmall),
               const SizedBox(height: SuvarnaTheme.small),
-              Text(
-                '$changeSign₹${formatInr(change.abs())}/g since previous sample',
-                style: type.labelLarge?.copyWith(color: primary),
+              if (change != null)
+                Text(
+                  '$changeSign₹${formatInr(change.abs())}/g since previous rate',
+                  style: type.labelLarge?.copyWith(color: primary),
+                ),
+              if (selected.isStale(DateTime.now()))
+                const _Pill(
+                  label: 'Stale · checked 24 hours ago or earlier',
+                  fill: SuvarnaTheme.inset,
+                  color: SuvarnaTheme.muted,
+                ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: refreshing ? null : onRefresh,
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Refresh'),
+                ),
               ),
-              const SizedBox(height: SuvarnaTheme.margin),
-              SampleTrend(metal: metal),
             ],
           ),
         ),
@@ -136,15 +158,19 @@ class RatesPreview extends StatelessWidget {
                                 const SizedBox(height: 2),
                                 Text(
                                     switch (other) {
-                                      Metal.gold => 'IBJA · ${purity.label}',
+                                      Metal.gold =>
+                                        '${rates[other].quote.source.label} · ${purity.label}',
                                       Metal.silver =>
-                                        'IBJA · ${other.standard}',
-                                      Metal.platinum => 'Spot',
+                                        '${rates[other].quote.source.label} · ${rates[other].quote.fineness} fine',
+                                      Metal.platinum =>
+                                        rates[other].quote.source.label,
                                     },
                                     style: type.bodySmall
                                         ?.copyWith(color: SuvarnaTheme.muted)),
                                 const SizedBox(height: 5),
-                                _PriceLine(metal: other, purity: purity),
+                                _PriceLine(
+                                    metal: other,
+                                    amount: rates[other].amount(purity)),
                               ],
                             ),
                           ),
@@ -182,10 +208,10 @@ class RatesPreview extends StatelessWidget {
 
 class _PriceLine extends StatelessWidget {
   const _PriceLine(
-      {required this.metal, required this.purity, this.hero = false});
+      {required this.metal, required this.amount, this.hero = false});
 
   final Metal metal;
-  final GoldPurity purity;
+  final double amount;
   final bool hero;
 
   @override
@@ -204,7 +230,7 @@ class _PriceLine extends StatelessWidget {
                 text: '₹',
                 style: TextStyle(
                     fontFamily: 'Manrope', fontSize: price.fontSize! * .8)),
-            TextSpan(text: formatInr(sampleRate(metal, purity))),
+            TextSpan(text: formatInr(amount)),
           ],
         )),
         Text(hero ? '/ gram' : '/ g',
@@ -267,4 +293,11 @@ class _Pill extends StatelessWidget {
                   ?.copyWith(color: color)),
         ),
       );
+}
+
+String _formatIst(DateTime date) {
+  final ist = date.toUtc().add(const Duration(hours: 5, minutes: 30));
+  final day = ist.toIso8601String().substring(0, 10);
+  final time = ist.toIso8601String().substring(11, 16);
+  return '$day · $time IST';
 }
