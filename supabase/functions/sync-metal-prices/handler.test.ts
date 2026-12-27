@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
 import { test } from "node:test";
 import { createIngestionHandler } from "./handler.ts";
 
@@ -17,8 +18,9 @@ const quotes = {
 
 type Call = { url: URL; options?: RequestInit };
 
-function setup(upstream: Response | Error, database = new Response(null, { status: 204 }), overrides = {}) {
+function setup(upstream: Response | Error, database = new Response(null, { status: 204 }), overrides = {}, decision = "reserved") {
   const calls: Call[] = [];
+  const reservations: Call[] = [];
   const values: Record<string, string | undefined> = {
     PRICE_INGEST_TOKEN: token,
     METALS_DEV_API_KEY: "fixture-provider-key",
@@ -27,7 +29,12 @@ function setup(upstream: Response | Error, database = new Response(null, { statu
     ...overrides,
   };
   const fetcher: typeof fetch = async (input, options) => {
-    calls.push({ url: new URL(String(input)), options });
+    const url = new URL(String(input));
+    if (url.pathname.endsWith("/reserve_price_sync_attempt")) {
+      reservations.push({ url, options });
+      return Response.json(decision);
+    }
+    calls.push({ url, options });
     if (calls.length > 1) return database;
     if (upstream instanceof Error) throw upstream;
     return upstream;
@@ -35,11 +42,11 @@ function setup(upstream: Response | Error, database = new Response(null, { statu
   const handle = createIngestionHandler((name) => values[name], fetcher, () => new Date(checkedAt));
   const request = (headers: HeadersInit = { Authorization: `Bearer ${token}` }, method = "POST") =>
     handle(new Request("https://fixture.supabase.co/functions/v1/sync-metal-prices", { method, headers }));
-  return { request, calls };
+  return { request, calls, reservations };
 }
 
 test("checks POST and the dedicated token before making network calls", async () => {
-  const { request, calls } = setup(Response.json({ ...metadata, metals: quotes }));
+  const { request, calls, reservations } = setup(Response.json({ ...metadata, metals: quotes }));
   const badMethod = await request({}, "GET");
   assert.equal(badMethod.status, 405);
   assert.equal(badMethod.headers.get("allow"), "POST");
@@ -52,6 +59,7 @@ test("checks POST and the dedicated token before making network calls", async ()
     assert.equal((await request(headers as HeadersInit)).status, 401);
   }
   assert.equal(calls.length, 0);
+  assert.equal(reservations.length, 0);
 });
 
 test("fails closed without valid server credentials", async () => {
@@ -156,4 +164,37 @@ test("returns safe errors and does not retry provider or database failures", asy
   assert.equal(result.status, 502);
   assert.deepEqual(await result.json(), { code: "batch_write_failed" });
   assert.equal(calls.length, 2);
+});
+
+test("quota guard blocks provider calls at the limit or when the guard fails", async () => {
+  for (const [decision, status] of [["quota_reached", 429], ["unexpected", 503]] as const) {
+    const { request, calls, reservations } = setup(
+      Response.json({ ...metadata, metals: quotes }), undefined, {}, decision,
+    );
+    assert.equal((await request()).status, status);
+    assert.equal(reservations.length, 1);
+    assert.equal(calls.length, 0);
+  }
+});
+
+test("signed cron requests expire and reserve the signed nonce exactly once", async () => {
+  const nonce = "1629f52d-180c-4565-9de3-47a05621e616";
+  const time = Date.parse(checkedAt) / 1000;
+  const signed = (issued: number) => ({
+    "X-Price-Sync-Nonce": nonce,
+    "X-Price-Sync-Time": String(issued),
+    "X-Price-Sync-Signature": createHmac("sha256", token)
+      .update(`sync-metal-prices:${issued}:${nonce}`).digest("hex"),
+  });
+  const allowed = setup(Response.json({ ...metadata, metals: quotes }));
+  assert.equal((await allowed.request(signed(time - 121))).status, 401);
+  assert.equal((await allowed.request({ ...signed(time), "X-Price-Sync-Signature": "b".repeat(64) })).status, 401);
+  assert.equal(allowed.reservations.length, 0);
+  assert.equal((await allowed.request(signed(time))).status, 200);
+  assert.equal(allowed.reservations.length, 1);
+  assert.deepEqual(JSON.parse(String(allowed.reservations[0].options?.body)), { p_attempt_id: nonce });
+
+  const replay = setup(Response.json({ ...metadata, metals: quotes }), undefined, {}, "duplicate");
+  assert.equal((await replay.request(signed(time))).status, 409);
+  assert.equal(replay.calls.length, 0);
 });

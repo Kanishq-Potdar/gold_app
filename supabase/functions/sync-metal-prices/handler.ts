@@ -1,4 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 
 const providerUrl = "https://api.metals.dev/v1/latest";
 const gramsPerTroyOunce = 31.1035;
@@ -90,6 +90,25 @@ function reply(status: number, payload: object, headers?: HeadersInit) {
   return Response.json(payload, { status, headers: responseHeaders });
 }
 
+function authenticate(headers: Headers, token: string, now: () => Date) {
+  const incoming = headers.get("authorization")?.match(/^Bearer ([a-f0-9]{64})$/i)?.[1];
+  if (incoming && timingSafeEqual(encoder.encode(incoming), encoder.encode(token))) {
+    return crypto.randomUUID();
+  }
+  const time = headers.get("X-Price-Sync-Time");
+  const nonce = headers.get("X-Price-Sync-Nonce");
+  const signature = headers.get("X-Price-Sync-Signature");
+  if (
+    !time || !/^\d{10}$/.test(time) ||
+    Math.abs(Math.floor(now().getTime() / 1000) - Number(time)) > 120 ||
+    !nonce || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(nonce) ||
+    !signature || !tokenPattern.test(signature)
+  ) return undefined;
+  const expected = createHmac("sha256", token)
+    .update(`sync-metal-prices:${time}:${nonce}`).digest("hex");
+  if (timingSafeEqual(encoder.encode(signature), encoder.encode(expected))) return nonce;
+}
+
 export function createIngestionHandler(
   env: Env,
   fetcher: typeof fetch = fetch,
@@ -103,8 +122,8 @@ export function createIngestionHandler(
     if (!expectedToken || !tokenPattern.test(expectedToken)) {
       return reply(503, { code: "ingestion_not_configured" });
     }
-    const incoming = request.headers.get("authorization")?.match(/^Bearer ([a-f0-9]{64})$/i)?.[1];
-    if (!incoming || !timingSafeEqual(encoder.encode(incoming), encoder.encode(expectedToken))) {
+    const attemptId = authenticate(request.headers, expectedToken, now);
+    if (!attemptId) {
       return reply(401, { code: "unauthorized" });
     }
 
@@ -119,6 +138,23 @@ export function createIngestionHandler(
       }
     } catch {
       return reply(503, { code: "ingestion_not_configured" });
+    }
+
+    try {
+      const reservation = await fetcher(new URL("reserve_price_sync_attempt", rpcUrl), {
+        method: "POST",
+        headers: rpcHeaders,
+        redirect: "error",
+        signal: AbortSignal.timeout(requestTimeoutMs),
+        body: JSON.stringify({ p_attempt_id: attemptId }),
+      });
+      if (!reservation.ok) return reply(503, { code: "quota_guard_unavailable" });
+      const decision = await reservation.json();
+      if (decision === "quota_reached") return reply(429, { code: "monthly_quota_reached" });
+      if (decision === "duplicate") return reply(409, { code: "duplicate_attempt" });
+      if (decision !== "reserved") return reply(503, { code: "quota_guard_unavailable" });
+    } catch {
+      return reply(503, { code: "quota_guard_unavailable" });
     }
 
     const latest = new URL(providerUrl);
