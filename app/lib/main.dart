@@ -8,8 +8,10 @@ import 'domain/check_schedule.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  final repository = SupabaseHomeRates.fromBuildConfig(http.Client());
   runApp(SuvarnaApp(
-    repository: SupabaseHomeRates.fromBuildConfig(http.Client()),
+    repository: repository,
+    historyRepository: repository,
     markupStore: MarkupStore.device(),
     schedule: CheckSchedule.fromBuildConfig(),
   ));

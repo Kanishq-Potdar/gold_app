@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../domain/metal.dart';
 import '../domain/pricing.dart';
+import 'price_history.dart';
 
 enum RatesFailure implements Exception {
   configuration,
@@ -99,18 +100,20 @@ abstract interface class HomeRatesRepository {
   Future<HomeRates> refresh();
 }
 
-class SupabaseHomeRates implements HomeRatesRepository {
+class SupabaseHomeRates implements HomeRatesRepository, PriceHistoryRepository {
   SupabaseHomeRates({
     required String projectUrl,
     required String publishableKey,
     required http.Client client,
     required Future<String?> Function(String key) read,
     required Future<void> Function(String key, String value) write,
+    DateTime Function()? now,
   })  : _origin = Uri.tryParse(projectUrl),
         _publishableKey = publishableKey,
         _client = client,
         _read = read,
-        _write = write;
+        _write = write,
+        _now = now ?? DateTime.now;
 
   factory SupabaseHomeRates.fromBuildConfig(http.Client client) {
     final preferences = SharedPreferencesAsync();
@@ -128,8 +131,9 @@ class SupabaseHomeRates implements HomeRatesRepository {
   final http.Client _client;
   final Future<String?> Function(String key) _read;
   final Future<void> Function(String key, String value) _write;
+  final DateTime Function() _now;
 
-  Uri _endpoint() {
+  Uri _endpoint(String table, Map<String, String> query) {
     final origin = _origin;
     if (origin == null ||
         origin.scheme != 'https' ||
@@ -142,11 +146,7 @@ class SupabaseHomeRates implements HomeRatesRepository {
         !RegExp(r'^sb_publishable_[A-Za-z0-9_-]+$').hasMatch(_publishableKey)) {
       throw RatesFailure.configuration;
     }
-    return origin
-        .replace(path: '/rest/v1/metal_prices_latest', queryParameters: {
-      'select': 'metal,source,price_inr_per_gram,fineness,fetched_at,'
-          'previous_price_inr_per_gram,previous_fineness',
-    });
+    return origin.replace(path: '/rest/v1/$table', queryParameters: query);
   }
 
   String get _cacheKey => 'published-home-rates-v1:${_origin?.host}';
@@ -154,7 +154,7 @@ class SupabaseHomeRates implements HomeRatesRepository {
   @override
   Future<HomeRates?> cached() async {
     try {
-      _endpoint();
+      _endpoint('metal_prices_latest', const {});
       final body =
           await _read(_cacheKey).timeout(const Duration(milliseconds: 700));
       return body == null ? null : HomeRates.decode(body);
@@ -163,9 +163,8 @@ class SupabaseHomeRates implements HomeRatesRepository {
     }
   }
 
-  @override
-  Future<HomeRates> refresh() async {
-    final endpoint = _endpoint();
+  Future<String> _readTable(String table, Map<String, String> query) async {
+    final endpoint = _endpoint(table, query);
     final http.Response response;
     try {
       final request = http.Request('GET', endpoint)..followRedirects = false;
@@ -186,21 +185,71 @@ class SupabaseHomeRates implements HomeRatesRepository {
       throw RatesFailure.configuration;
     }
     if (response.statusCode != 200) throw RatesFailure.unavailable;
+    return response.body;
+  }
 
+  @override
+  Future<HomeRates> refresh() async {
+    final body = await _readTable('metal_prices_latest', const {
+      'select': 'metal,source,price_inr_per_gram,fineness,fetched_at,'
+          'previous_price_inr_per_gram,previous_fineness',
+    });
     final HomeRates rates;
     try {
-      rates = HomeRates.decode(response.body);
+      rates = HomeRates.decode(body);
     } on RatesFailure {
       rethrow;
     } on Object {
       throw RatesFailure.unavailable;
     }
     try {
-      await _write(_cacheKey, response.body)
-          .timeout(const Duration(milliseconds: 700));
+      await _write(_cacheKey, body).timeout(const Duration(milliseconds: 700));
     } on Object {
       // A storage failure doesn't hide a valid network response.
     }
     return rates;
+  }
+
+  @override
+  Future<PriceHistory> history(Metal metal, HistoryRange range) async {
+    final window = HistoryWindow(range, _now());
+    final observations = <HistoryObservation>[];
+    var before = window.untilUtc.toIso8601String();
+    const pageSize = 500;
+    while (true) {
+      final body = await _readTable('metal_price_history', {
+        'select': 'metal,source,observed_at,price_inr_per_gram,fineness',
+        'metal': 'eq.${metal.name}',
+        'and':
+            '(observed_at.gte.${window.fromUtc.toIso8601String()},observed_at.lt.$before)',
+        'order': 'observed_at.desc',
+        'limit': '$pageSize',
+      });
+      try {
+        final rows = jsonDecode(body) as List;
+        for (final row in rows.cast<Map<String, dynamic>>()) {
+          if (row['metal'] != metal.name)
+            throw const FormatException('Unexpected metal');
+          final quote = MarketQuote.fromInr(
+            metal: metal,
+            source: RateSource.values.byName(row['source'] as String),
+            price: (row['price_inr_per_gram'] as num).toDouble(),
+            unit: PriceUnit.gram,
+            fineness: row['fineness'] as int?,
+          );
+          final observation = HistoryObservation(
+              HomeRates._timestamp(row['observed_at']), quote);
+          roundInrToPaise(observation.amount(GoldPurity.k24));
+          observations.add(observation);
+        }
+        if (rows.length < pageSize) return PriceHistory(window, observations);
+        final cursor = (rows.last as Map)['observed_at'] as String;
+        if (cursor == before)
+          throw const FormatException('Repeated history page');
+        before = cursor;
+      } on Object {
+        throw RatesFailure.unavailable;
+      }
+    }
   }
 }

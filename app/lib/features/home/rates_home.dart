@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/metal.dart';
 import '../../data/home_rates.dart';
+import '../../data/price_history.dart';
 import '../../domain/check_schedule.dart';
 import '../../domain/pricing.dart';
 import 'rates_view.dart';
@@ -20,6 +21,7 @@ class RatesHome extends StatefulWidget {
     required this.markup,
     required this.onEditMarkup,
     required this.onRatesChanged,
+    this.historyRepository,
   });
 
   final HomeRatesRepository repository;
@@ -31,6 +33,7 @@ class RatesHome extends StatefulWidget {
   final JewellerMarkup? markup;
   final VoidCallback? onEditMarkup;
   final ValueChanged<HomeRates> onRatesChanged;
+  final PriceHistoryRepository? historyRepository;
 
   @override
   State<RatesHome> createState() => _RatesHomeState();
@@ -135,6 +138,7 @@ class _RatesHomeState extends State<RatesHome> {
       schedule: widget.schedule,
       markup: widget.markup,
       onEditMarkup: widget.onEditMarkup,
+      historyRepository: widget.historyRepository,
     );
   }
 }

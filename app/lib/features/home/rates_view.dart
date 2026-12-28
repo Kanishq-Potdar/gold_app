@@ -4,8 +4,10 @@ import '../../app/metal.dart';
 import '../../app/suvarna_theme.dart';
 import '../../core/format_inr.dart';
 import '../../data/home_rates.dart';
+import '../../data/price_history.dart';
 import '../../domain/check_schedule.dart';
 import '../../domain/pricing.dart';
+import '../history/home_history_preview.dart';
 
 class RatesView extends StatelessWidget {
   const RatesView({
@@ -21,6 +23,7 @@ class RatesView extends StatelessWidget {
     required this.schedule,
     required this.markup,
     required this.onEditMarkup,
+    this.historyRepository,
   });
 
   final HomeRates rates;
@@ -34,6 +37,7 @@ class RatesView extends StatelessWidget {
   final CheckSchedule schedule;
   final JewellerMarkup? markup;
   final VoidCallback? onEditMarkup;
+  final PriceHistoryRepository? historyRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -64,13 +68,18 @@ class RatesView extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
       children: [
-        if (refreshing) const LinearProgressIndicator(),
-        if (message != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child:
-                Text(message!, style: type.bodyMedium, semanticsLabel: message),
-          ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (refreshing) const LinearProgressIndicator(),
+            if (message != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(message!,
+                    style: type.bodyMedium, semanticsLabel: message),
+              ),
+          ],
+        ),
         Container(
           decoration: SuvarnaTheme.panel(
             outline: Color.lerp(SuvarnaTheme.border, metal.accent, .32)!,
@@ -133,6 +142,13 @@ class RatesView extends StatelessWidget {
                   label: 'Stale · an expected check was missed',
                   fill: SuvarnaTheme.inset,
                   color: SuvarnaTheme.muted,
+                ),
+              if (historyRepository case final repository?)
+                HomeHistoryPreview(
+                  repository: repository,
+                  metal: metal,
+                  purity: purity,
+                  lastChecked: selected.lastChecked,
                 ),
               Align(
                 alignment: Alignment.centerRight,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/home_rates.dart';
 import '../data/markup_store.dart';
+import '../data/price_history.dart';
 import '../domain/check_schedule.dart';
 import '../domain/pricing.dart';
 import '../features/calculator/price_calculator.dart';
@@ -15,11 +16,13 @@ class SuvarnaApp extends StatefulWidget {
     super.key,
     required this.repository,
     this.markupStore,
+    this.historyRepository,
     this.schedule = const CheckSchedule(),
   });
 
   final HomeRatesRepository repository;
   final MarkupStore? markupStore;
+  final PriceHistoryRepository? historyRepository;
   final CheckSchedule schedule;
 
   @override
@@ -103,6 +106,7 @@ class _SuvarnaAppState extends State<SuvarnaApp> {
                                 setState(() => _rates = rates),
                             schedule: widget.schedule,
                             markup: _markups[_metal],
+                            historyRepository: widget.historyRepository,
                             onEditMarkup: _markupsLoaded
                                 ? () => _editMarkup(context)
                                 : null,
