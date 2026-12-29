@@ -14,3 +14,5 @@ coverage/
 .flutter-plugins-dependencies
 local.properties
 .gitignore
+!/app/.gitignore
+!/app/android/.gitignore
