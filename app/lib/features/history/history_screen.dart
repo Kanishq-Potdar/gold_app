@@ -24,6 +24,25 @@ class HistoryScreen extends StatefulWidget {
   final GoldPurity initialPurity;
   final Future<PriceHistory>? initialWeek;
 
+  static Future<void> open(
+    BuildContext context, {
+    required PriceHistoryRepository repository,
+    required Metal metal,
+    required GoldPurity purity,
+    Future<PriceHistory>? initialWeek,
+  }) =>
+      Navigator.of(context).push<void>(MaterialPageRoute(
+        builder: (context) => Theme(
+          data: SuvarnaTheme.forMetal(metal),
+          child: HistoryScreen(
+            repository: repository,
+            metal: metal,
+            initialPurity: purity,
+            initialWeek: initialWeek,
+          ),
+        ),
+      ));
+
   @override
   State<HistoryScreen> createState() => _HistoryScreenState();
 }
@@ -45,6 +64,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   Widget build(BuildContext context) {
     final metal = widget.metal;
     final type = Theme.of(context).textTheme;
+    final primary = Theme.of(context).colorScheme.primary;
     return Scaffold(
       appBar: AppBar(title: Text('${metal.label.toUpperCase()} RATE HISTORY')),
       body: SafeArea(
@@ -57,7 +77,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 if (metal == Metal.gold)
                   Wrap(spacing: 6, children: [
                     for (final purity in GoldPurity.values.reversed)
-                      ChoiceChip(
+                      SuvarnaChoiceChip(
                         label: Text(purity.label),
                         selected: _purity == purity,
                         onSelected: (_) => setState(() => _purity = purity),
@@ -65,7 +85,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   ]),
                 Wrap(spacing: 8, children: [
                   for (final range in HistoryRange.values)
-                    ChoiceChip(
+                    SuvarnaChoiceChip(
                       label: Text(range.label),
                       selected: _range == range,
                       onSelected: (_) {
@@ -115,22 +135,28 @@ class _HistoryScreenState extends State<HistoryScreen> {
                               const Text('No recorded prices in this range.')
                             else ...[
                               Text('₹${formatInr(values.last)}',
-                                  style: type.displaySmall),
+                                  style: type.displaySmall
+                                      ?.copyWith(color: primary)),
                               Text(
                                   'Latest recorded day · ${historyDateLabel(points.last.day)}'),
                               const SizedBox(height: 12),
                               HistoryPlot(
                                   history: history,
                                   purity: _purity,
-                                  accent: metal.accent,
+                                  accent: primary,
                                   height: 150),
                               Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(historyDateLabel(
-                                      history.window.startDay)),
-                                  Text(historyDateLabel(history.window.endDay)),
+                                  Expanded(
+                                      child: Text(historyDateLabel(
+                                          history.window.startDay))),
+                                  const SizedBox(width: SuvarnaTheme.small),
+                                  Expanded(
+                                      child: Text(
+                                    historyDateLabel(history.window.endDay),
+                                    textAlign: TextAlign.end,
+                                  )),
                                 ],
                               ),
                               const SizedBox(height: 8),

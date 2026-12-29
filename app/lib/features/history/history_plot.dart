@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/format_inr.dart';
 import '../../data/price_history.dart';
 import '../../domain/metal.dart';
 
@@ -24,7 +25,12 @@ class HistoryPlot extends StatelessWidget {
     final values = history.points.map((point) => point.amount(purity)).toList();
     return Semantics(
       image: true,
-      label: 'Price history plot. ${history.coverage}.',
+      label: [
+        'Price history plot. ${history.coverage}.',
+        if (values.isNotEmpty)
+          'Latest recorded rate ${formatInr(values.last)} rupees per gram on '
+              '${historyDateLabel(history.points.last.day)}.',
+      ].join(' '),
       child: SizedBox(
         height: height,
         width: double.infinity,

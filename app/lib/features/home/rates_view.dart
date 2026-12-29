@@ -43,6 +43,7 @@ class RatesView extends StatelessWidget {
   Widget build(BuildContext context) {
     final type = Theme.of(context).textTheme;
     final primary = Theme.of(context).colorScheme.primary;
+    final palette = SuvarnaTheme.colors(metal);
     final selected = rates[metal];
     final change = selected.change(purity);
     final markupLabel = switch (markup?.type) {
@@ -75,14 +76,29 @@ class RatesView extends StatelessWidget {
             if (message != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: Text(message!,
-                    style: type.bodyMedium, semanticsLabel: message),
+                child: Semantics(
+                  liveRegion: true,
+                  child: DecoratedBox(
+                    decoration: SuvarnaTheme.panel(
+                      color: SuvarnaTheme.noticeTint,
+                      shadows: const [],
+                      radius: SuvarnaTheme.tileRadius,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(SuvarnaTheme.gutter),
+                      child: Text(message!,
+                          style: type.bodyMedium?.copyWith(
+                            color: SuvarnaTheme.noticeInk,
+                          )),
+                    ),
+                  ),
+                ),
               ),
           ],
         ),
         Container(
           decoration: SuvarnaTheme.panel(
-            outline: Color.lerp(SuvarnaTheme.border, metal.accent, .32)!,
+            outline: palette.outline,
           ),
           padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
           child: Column(
@@ -93,9 +109,9 @@ class RatesView extends StatelessWidget {
                 margin: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(colors: [
-                    metal.accent.withAlpha(0),
-                    metal.accent,
-                    metal.accent.withAlpha(0),
+                    palette.decoration.withAlpha(0),
+                    palette.decoration,
+                    palette.decoration.withAlpha(0),
                   ]),
                 ),
               ),
@@ -116,7 +132,7 @@ class RatesView extends StatelessWidget {
                       else if (selected.quote.fineness != null)
                         _Pill(
                           label: '${selected.quote.fineness} fine',
-                          fill: metal.tint,
+                          fill: palette.tint,
                           color: primary,
                         ),
                     ],
@@ -140,8 +156,8 @@ class RatesView extends StatelessWidget {
               if (schedule.missedCheck(selected.lastChecked, DateTime.now()))
                 const _Pill(
                   label: 'Stale · an expected check was missed',
-                  fill: SuvarnaTheme.inset,
-                  color: SuvarnaTheme.muted,
+                  fill: SuvarnaTheme.noticeTint,
+                  color: SuvarnaTheme.noticeInk,
                 ),
               if (historyRepository case final repository?)
                 HomeHistoryPreview(
@@ -178,7 +194,7 @@ class RatesView extends StatelessWidget {
                     width: width,
                     child: DecoratedBox(
                       decoration: SuvarnaTheme.panel(
-                        color: Color.lerp(SuvarnaTheme.paper, other.tint, .48)!,
+                        color: SuvarnaTheme.colors(other).tint,
                       ),
                       child: Material(
                         type: MaterialType.transparency,
@@ -192,8 +208,9 @@ class RatesView extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(other.label.toUpperCase(),
-                                    style: type.labelSmall
-                                        ?.copyWith(color: other.accent)),
+                                    style: type.labelSmall?.copyWith(
+                                        color: SuvarnaTheme.colors(other)
+                                            .foreground)),
                                 const SizedBox(height: 2),
                                 Text(
                                     switch (other) {
@@ -229,17 +246,36 @@ class RatesView extends StatelessWidget {
             shadows: const [],
           ),
           child: Material(
-            color: Colors.transparent,
-            child: ListTile(
-              shape: const RoundedRectangleBorder(
-                  borderRadius: SuvarnaTheme.tileRadius),
+            type: MaterialType.transparency,
+            borderRadius: SuvarnaTheme.tileRadius,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
               onTap: onEditMarkup,
-              leading:
-                  Icon(Icons.storefront_outlined, color: primary, size: 20),
-              title: const Text('Local jeweller markup'),
-              subtitle: localEstimate == null ? null : Text(localEstimate),
-              trailing: Text(markupLabel,
-                  style: type.labelLarge?.copyWith(color: primary)),
+              child: Padding(
+                padding: const EdgeInsets.all(SuvarnaTheme.margin),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.storefront_outlined, color: primary, size: 20),
+                    const SizedBox(width: SuvarnaTheme.gutter),
+                    Expanded(
+                        child: Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      alignment: WrapAlignment.spaceBetween,
+                      children: [
+                        const Text('Local jeweller markup'),
+                        Text(markupLabel,
+                            style: type.labelLarge?.copyWith(color: primary)),
+                        if (localEstimate != null)
+                          SizedBox(
+                              width: double.infinity,
+                              child: Text(localEstimate)),
+                      ],
+                    )),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
@@ -260,7 +296,7 @@ class _PriceLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final type = Theme.of(context).textTheme;
     final price = (hero ? type.displaySmall : type.titleLarge)!
-        .copyWith(color: metal.accent);
+        .copyWith(color: SuvarnaTheme.colors(metal).foreground);
     return Wrap(
       spacing: hero ? 7 : 4,
       crossAxisAlignment: WrapCrossAlignment.center,
@@ -271,7 +307,8 @@ class _PriceLine extends StatelessWidget {
             TextSpan(
                 text: '₹',
                 style: TextStyle(
-                    fontFamily: 'Manrope', fontSize: price.fontSize! * .8)),
+                    fontFamily: SuvarnaTheme.sans,
+                    fontSize: price.fontSize! * .8)),
             TextSpan(text: formatInr(amount)),
           ],
         )),
@@ -290,25 +327,16 @@ class _PurityPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Wrap(
       spacing: 2,
       children: [
         for (final option in GoldPurity.values.reversed)
-          ChoiceChip(
+          SuvarnaChoiceChip(
             label: Text(option.label),
             selected: purity == option,
             onSelected: (_) => onChanged(option),
-            showCheckmark: false,
             padding: EdgeInsets.zero,
             labelPadding: const EdgeInsets.symmetric(horizontal: 6),
-            backgroundColor: SuvarnaTheme.inset,
-            selectedColor: theme.colorScheme.primary,
-            shape: const StadiumBorder(),
-            side: const BorderSide(color: SuvarnaTheme.border),
-            labelStyle: theme.textTheme.labelLarge?.copyWith(
-              color: purity == option ? Colors.white : SuvarnaTheme.muted,
-            ),
           ),
       ],
     );

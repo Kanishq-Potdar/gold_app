@@ -7,7 +7,9 @@ import '../domain/check_schedule.dart';
 import '../domain/pricing.dart';
 import '../features/calculator/price_calculator.dart';
 import '../features/home/rates_home.dart';
+import '../features/history/history_screen.dart';
 import '../features/markup/markup_editor.dart';
+import '../features/tools/tools_screen.dart';
 import 'metal.dart';
 import 'suvarna_theme.dart';
 
@@ -121,7 +123,16 @@ class _SuvarnaAppState extends State<SuvarnaApp> {
                     onPurityChanged: (purity) =>
                         setState(() => _purity = purity),
                   ),
-                  const Center(child: Text('Tools · coming later')),
+                  Builder(
+                      builder: (context) => ToolsScreen(
+                            onCalculator: () => setState(() => _tab = 1),
+                            onHistory: widget.historyRepository == null
+                                ? null
+                                : (metal) => HistoryScreen.open(context,
+                                    repository: widget.historyRepository!,
+                                    metal: metal,
+                                    purity: _purity),
+                          )),
                 ],
               ),
             ),
@@ -134,7 +145,7 @@ class _SuvarnaAppState extends State<SuvarnaApp> {
             heightFactor: 1,
             child: ConstrainedBox(
               constraints:
-                  const BoxConstraints(maxWidth: SuvarnaTheme.maxWidth - 32),
+                  const BoxConstraints(maxWidth: SuvarnaTheme.dockMaxWidth),
               child: Container(
                 decoration: SuvarnaTheme.panel(radius: SuvarnaTheme.dockRadius),
                 clipBehavior: Clip.antiAlias,

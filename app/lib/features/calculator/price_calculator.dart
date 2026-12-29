@@ -47,6 +47,7 @@ class _PriceCalculatorState extends State<PriceCalculator> {
   Widget build(BuildContext context) {
     final rate = widget.rates?[widget.metal];
     final type = Theme.of(context).textTheme;
+    final palette = SuvarnaTheme.colors(widget.metal);
     final input = parseDecimalInput(_input.text);
     String? error;
     String? result;
@@ -86,7 +87,7 @@ class _PriceCalculatorState extends State<PriceCalculator> {
             Text('METAL', style: type.labelSmall),
             Wrap(spacing: 6, children: [
               for (final metal in Metal.values)
-                ChoiceChip(
+                SuvarnaChoiceChip(
                     label: Text(metal.label),
                     selected: widget.metal == metal,
                     onSelected: (_) => widget.onMetalChanged(metal)),
@@ -96,7 +97,7 @@ class _PriceCalculatorState extends State<PriceCalculator> {
               Text('PURITY', style: type.labelSmall),
               Wrap(spacing: 5, children: [
                 for (final purity in GoldPurity.values.reversed)
-                  ChoiceChip(
+                  SuvarnaChoiceChip(
                       label: Text(purity.label),
                       selected: widget.purity == purity,
                       onSelected: (_) => widget.onPurityChanged(purity)),
@@ -107,7 +108,7 @@ class _PriceCalculatorState extends State<PriceCalculator> {
             const SizedBox(height: 12),
             Wrap(spacing: 8, children: [
               for (final toRupees in [true, false])
-                ChoiceChip(
+                SuvarnaChoiceChip(
                   label: Text(toRupees ? 'Grams → Rupees' : 'Rupees → Grams'),
                   selected: _toRupees == toRupees,
                   onSelected: (_) {
@@ -127,16 +128,13 @@ class _PriceCalculatorState extends State<PriceCalculator> {
               decoration: InputDecoration(
                 labelText: _toRupees ? 'Weight' : 'Budget',
                 suffixText: _toRupees ? 'grams' : '₹',
-                border: const OutlineInputBorder(),
-                filled: true,
-                fillColor: SuvarnaTheme.ivory,
                 errorText: error,
               ),
               onChanged: (_) => setState(() {}),
             ),
             if (widget.markup != null)
               Material(
-                color: Colors.transparent,
+                type: MaterialType.transparency,
                 child: SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Apply saved markup'),
@@ -167,14 +165,18 @@ class _PriceCalculatorState extends State<PriceCalculator> {
               Container(
                 width: double.infinity,
                 decoration: SuvarnaTheme.panel(
-                    color: widget.metal.tint, shadows: const []),
+                    color: palette.tint,
+                    outline: palette.outline,
+                    shadows: const []),
                 padding: const EdgeInsets.all(16),
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(_toRupees ? 'ESTIMATED PRICE' : 'ESTIMATED WEIGHT',
                           style: type.labelSmall),
-                      Text(result ?? '—', style: type.displaySmall),
+                      Text(result ?? '—',
+                          style: type.displaySmall
+                              ?.copyWith(color: palette.foreground)),
                       const Text(rateExclusions),
                     ]),
               ),

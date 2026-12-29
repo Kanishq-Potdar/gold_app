@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../app/suvarna_theme.dart';
 import '../../core/decimal_input.dart';
 import '../../domain/metal.dart';
 import '../../domain/pricing.dart';
@@ -83,14 +84,25 @@ class _MarkupEditorState extends State<MarkupEditor> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('${widget.metal.label} jeweller markup',
-                  style: Theme.of(context).textTheme.headlineSmall),
+              Row(
+                children: [
+                  Expanded(
+                      child: Text('${widget.metal.label} jeweller markup',
+                          style: Theme.of(context).textTheme.headlineSmall)),
+                  IconButton(
+                    tooltip: 'Close markup',
+                    onPressed:
+                        _saving ? null : () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
               const SizedBox(height: 8),
               const Text('Saved on this device for this metal.'),
               const SizedBox(height: 12),
               Wrap(spacing: 8, children: [
                 for (final type in MarkupType.values)
-                  ChoiceChip(
+                  SuvarnaChoiceChip(
                     label: Text(type == MarkupType.perGram ? '₹/g' : '%'),
                     selected: _type == type,
                     onSelected:
@@ -107,7 +119,6 @@ class _MarkupEditorState extends State<MarkupEditor> {
                   labelText: 'Markup amount',
                   suffixText: _type == MarkupType.perGram ? '₹/g' : '%',
                   errorText: _error,
-                  border: const OutlineInputBorder(),
                 ),
                 onSubmitted: (_) {
                   if (!_saving) _save();

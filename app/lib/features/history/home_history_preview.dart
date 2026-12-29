@@ -65,7 +65,7 @@ class _HomeHistoryPreviewState extends State<HomeHistoryPreview> {
                   child: HistoryPlot(
                     history: history,
                     purity: widget.purity,
-                    accent: widget.metal.accent,
+                    accent: Theme.of(context).colorScheme.primary,
                     height: 48,
                   ),
                 ),
@@ -77,14 +77,12 @@ class _HomeHistoryPreviewState extends State<HomeHistoryPreview> {
                   TextButton.icon(
                     icon: const Icon(Icons.show_chart, size: 18),
                     label: const Text('Price history'),
-                    onPressed: () => Navigator.of(context).push<void>(
-                      MaterialPageRoute(
-                          builder: (context) => HistoryScreen(
-                                metal: widget.metal,
-                                initialPurity: widget.purity,
-                                repository: widget.repository,
-                                initialWeek: snapshot.hasError ? null : _week,
-                              )),
+                    onPressed: () => HistoryScreen.open(
+                      context,
+                      metal: widget.metal,
+                      purity: widget.purity,
+                      repository: widget.repository,
+                      initialWeek: snapshot.hasError ? null : _week,
                     ),
                   ),
                 ],
