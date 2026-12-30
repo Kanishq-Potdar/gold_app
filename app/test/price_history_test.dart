@@ -143,7 +143,7 @@ void main() {
     expect(find.text('0 of 7 calendar days recorded'), findsOneWidget);
     expect(find.text('No recorded prices in this range.'), findsOneWidget);
     expect(find.byType(HistoryPlot), findsNothing);
-    expect(find.textContaining('High ·'), findsNothing);
+    expect(find.textContaining('High on'), findsNothing);
   });
 
   testWidgets(
@@ -165,16 +165,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('One recorded day. A trend needs at least two.'),
         findsOneWidget);
-    expect(find.text('₹9,160.00'), findsOneWidget);
-    expect(find.textContaining('High ·'), findsNothing);
+    expect(find.text('₹9,160.00'), findsWidgets);
+    expect(find.textContaining('High on'), findsNothing);
     expect(history.calls, [(Metal.gold, HistoryRange.week)]);
     await tester.tap(find.text('24K'));
     await tester.pumpAndSettle();
-    expect(find.text('₹9,990.00'), findsOneWidget);
-    await tester.tap(find.text('1 Month'));
+    expect(find.text('₹9,990.00'), findsWidgets);
+    await tester.tap(find.text('1 month'));
     await tester.pumpAndSettle();
     expect(find.text('2 of 30 calendar days recorded'), findsOneWidget);
-    expect(find.text('Partial coverage'), findsOneWidget);
+    expect(
+        tester.widget<HistoryPlot>(find.byType(HistoryPlot)).showScale, isTrue);
+    expect(find.text('Recorded prices'), findsOneWidget);
     expect(find.text('Today'), findsNothing);
     expect(history.calls,
         [(Metal.gold, HistoryRange.week), (Metal.gold, HistoryRange.month)]);

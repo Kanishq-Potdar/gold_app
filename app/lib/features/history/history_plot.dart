@@ -13,16 +13,33 @@ class HistoryPlot extends StatelessWidget {
     required this.purity,
     required this.accent,
     required this.height,
+    this.showScale = false,
   });
 
   final PriceHistory history;
   final GoldPurity purity;
   final Color accent;
   final double height;
+  final bool showScale;
 
   @override
   Widget build(BuildContext context) {
     final values = history.points.map((point) => point.amount(purity)).toList();
+    final plot = SizedBox(
+      height: height,
+      width: double.infinity,
+      child: CustomPaint(
+        painter: _HistoryPainter(
+          days: history.points
+              .map((point) =>
+                  point.day.difference(history.window.startDay).inDays)
+              .toList(),
+          values: values,
+          windowDays: history.window.range.days,
+          accent: accent,
+        ),
+      ),
+    );
     return Semantics(
       image: true,
       label: [
@@ -31,23 +48,47 @@ class HistoryPlot extends StatelessWidget {
           'Latest recorded rate ${formatInr(values.last)} rupees per gram on '
               '${historyDateLabel(history.points.last.day)}.',
       ].join(' '),
-      child: SizedBox(
-        height: height,
-        width: double.infinity,
-        child: CustomPaint(
-          painter: _HistoryPainter(
-            days: history.points
-                .map((point) =>
-                    point.day.difference(history.window.startDay).inDays)
-                .toList(),
-            values: values,
-            windowDays: history.window.range.days,
-            accent: accent,
-          ),
-        ),
-      ),
+      child: showScale && values.isNotEmpty
+          ? LayoutBuilder(builder: (context, constraints) {
+              final high = formatInr(values.reduce(math.max));
+              final low = formatInr(values.reduce(math.min));
+              return Row(
+                children: [
+                  Expanded(child: plot),
+                  const SizedBox(width: 8),
+                  ConstrainedBox(
+                    constraints:
+                        BoxConstraints(maxWidth: constraints.maxWidth * .44),
+                    child: SizedBox(
+                      height: height,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        mainAxisAlignment: high == low
+                            ? MainAxisAlignment.center
+                            : MainAxisAlignment.spaceBetween,
+                        children: [
+                          _ScaleLabel(high),
+                          if (high != low) _ScaleLabel(low),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            })
+          : plot,
     );
   }
+}
+
+class _ScaleLabel extends StatelessWidget {
+  const _ScaleLabel(this.value);
+
+  final String value;
+
+  @override
+  Widget build(BuildContext context) =>
+      Text(value, style: Theme.of(context).textTheme.bodySmall);
 }
 
 class _HistoryPainter extends CustomPainter {

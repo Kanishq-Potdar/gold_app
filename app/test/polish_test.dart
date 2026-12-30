@@ -96,8 +96,8 @@ void main() {
       await tester.scrollUntilVisible(platinum, 150,
           scrollable: find.byType(Scrollable).last);
       await tapVisible(platinum);
-      expect(find.text('PLATINUM RATE HISTORY'), findsOneWidget);
-      await tapVisible(find.text('1 Month'));
+      expect(find.text('Platinum rate history'), findsWidgets);
+      await tapVisible(find.text('1 month'));
       expect(find.text('2 of 30 calendar days recorded'), findsOneWidget);
       expect(
           find.bySemanticsLabel(RegExp('Price history plot')), findsOneWidget);
