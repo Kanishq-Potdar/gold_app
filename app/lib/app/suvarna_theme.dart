@@ -1,3 +1,5 @@
+import 'dart:ui' show FontFeature;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -20,6 +22,7 @@ abstract final class SuvarnaTheme {
   static const border = Color(0xFFE8E2D5);
   static const inset = Color(0xFFF4F1EA);
   static const ink = Color(0xFF1F1B16);
+  static const deepGold = Color(0xFF7D5700);
   static const muted = Color(0xFF716C62);
   static const sans = 'Manrope';
   static const serif = 'Playfair Display';
@@ -30,8 +33,7 @@ abstract final class SuvarnaTheme {
   // Use the same foreground for prices, metal names, links and active controls.
   // The lighter accent is for ornament and borders, which carry no text.
   static const _metalColors = {
-    Metal.gold:
-        MetalColors(Color(0xFF7D5700), Color(0xFFB8892E), Color(0xFFFBF7EE)),
+    Metal.gold: MetalColors(deepGold, Color(0xFFB8892E), Color(0xFFFBF7EE)),
     Metal.silver:
         MetalColors(Color(0xFF475569), Color(0xFF8694A8), Color(0xFFF4F5F7)),
     Metal.platinum:
@@ -44,6 +46,9 @@ abstract final class SuvarnaTheme {
   static const gutter = 12.0;
   static const margin = 16.0;
   static const section = 24.0;
+  static const pageInsets = EdgeInsets.fromLTRB(24, 8, 24, 24);
+  static const featuredGold = Color(0xFFF5EDDA);
+  static const figures = [FontFeature.tabularFigures()];
   static const maxWidth = 620.0;
   static const dockMaxWidth = 468.0;
   static const cardRadius = BorderRadius.all(Radius.circular(24));
@@ -70,7 +75,6 @@ abstract final class SuvarnaTheme {
 
   static ThemeData forMetal(Metal metal) {
     final palette = colors(metal);
-    final canvas = metal == Metal.platinum ? palette.tint : ivory;
     final primary = palette.foreground;
     const textTheme = TextTheme(
       displaySmall: TextStyle(
@@ -91,7 +95,13 @@ abstract final class SuvarnaTheme {
           fontWeight: FontWeight.w800,
           fontVariations: [FontVariation('wght', 800)],
           height: 28 / 22),
-      bodyMedium: TextStyle(fontSize: 13, height: 18 / 13),
+      headlineLarge: TextStyle(
+        fontSize: 32,
+        height: 38 / 32,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -1.1,
+      ),
+      bodyMedium: TextStyle(fontSize: 14, height: 20 / 14),
       labelLarge: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
       labelSmall: TextStyle(
           fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: .8),
@@ -113,16 +123,16 @@ abstract final class SuvarnaTheme {
         selectedColor: primary,
         backgroundColor: inset,
         checkmarkColor: paper,
-        shape: const StadiumBorder(),
-        side: const BorderSide(color: border),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        side: BorderSide.none,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: ivory,
+        fillColor: paper,
         border: OutlineInputBorder(borderRadius: tileRadius),
       ),
       textTheme: textTheme.apply(bodyColor: ink, displayColor: ink),
-      scaffoldBackgroundColor: canvas,
+      scaffoldBackgroundColor: ivory,
       appBarTheme: const AppBarTheme(
         systemOverlayStyle: SystemUiOverlayStyle.dark,
         backgroundColor: Colors.transparent,

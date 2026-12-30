@@ -83,7 +83,30 @@ class _SuvarnaAppState extends State<SuvarnaApp> {
       theme: SuvarnaTheme.forMetal(_metal),
       home: Scaffold(
         appBar: AppBar(
-          title: Text(const ["TODAY’S RATE", 'CALCULATOR', 'TOOLS'][_tab]),
+          centerTitle: false,
+          titleSpacing: 24,
+          flexibleSpace: const SafeArea(
+            child: Center(
+              child: SizedBox(
+                width: SuvarnaTheme.maxWidth,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 24),
+                    child: Text(
+                      'Suvarna',
+                      style: TextStyle(
+                        fontFamily: SuvarnaTheme.serif,
+                        fontSize: 25,
+                        fontWeight: FontWeight.w600,
+                        color: SuvarnaTheme.deepGold,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
         body: SafeArea(
           top: false,
@@ -138,35 +161,62 @@ class _SuvarnaAppState extends State<SuvarnaApp> {
             ),
           ),
         ),
-        bottomNavigationBar: SafeArea(
-          top: false,
-          minimum: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          child: Center(
-            heightFactor: 1,
-            child: ConstrainedBox(
-              constraints:
-                  const BoxConstraints(maxWidth: SuvarnaTheme.dockMaxWidth),
-              child: Container(
-                decoration: SuvarnaTheme.panel(radius: SuvarnaTheme.dockRadius),
-                clipBehavior: Clip.antiAlias,
-                child: NavigationBar(
-                  selectedIndex: _tab,
-                  onDestinationSelected: (index) =>
-                      setState(() => _tab = index),
-                  destinations: const [
-                    NavigationDestination(
-                        icon: Icon(Icons.home_outlined), label: 'Home'),
-                    NavigationDestination(
-                      icon: Icon(Icons.calculate_outlined),
-                      label: 'Calculator',
+        bottomNavigationBar: Builder(
+          builder: (context) {
+            if (MediaQuery.viewInsetsOf(context).bottom > 0) {
+              return const SizedBox.shrink();
+            }
+            return SafeArea(
+              top: false,
+              child: Center(
+                heightFactor: 1,
+                child: ConstrainedBox(
+                  constraints:
+                      const BoxConstraints(maxWidth: SuvarnaTheme.maxWidth),
+                  child: DecoratedBox(
+                    decoration: const BoxDecoration(
+                      border:
+                          Border(top: BorderSide(color: SuvarnaTheme.border)),
                     ),
-                    NavigationDestination(
-                        icon: Icon(Icons.grid_view), label: 'Tools'),
-                  ],
+                    child: Row(
+                      children: [
+                        for (final (index, label)
+                            in const ['Home', 'Calculator', 'Tools'].indexed)
+                          Expanded(
+                            child: Semantics(
+                              selected: _tab == index,
+                              child: TextButton(
+                                style: TextButton.styleFrom(
+                                  minimumSize: const Size(0, 52),
+                                  padding: const EdgeInsets.symmetric(
+                                      vertical: 10, horizontal: 2),
+                                  foregroundColor: _tab == index
+                                      ? SuvarnaTheme.deepGold
+                                      : SuvarnaTheme.muted,
+                                ),
+                                onPressed: () => setState(() => _tab = index),
+                                child: Text(
+                                  label,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontWeight: _tab == index
+                                        ? FontWeight.w800
+                                        : FontWeight.w600,
+                                    decoration: _tab == index
+                                        ? TextDecoration.underline
+                                        : null,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );
