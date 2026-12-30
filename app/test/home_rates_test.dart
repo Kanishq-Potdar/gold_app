@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:suvarna/app/suvarna_app.dart';
+import 'package:suvarna/app/suvarna_layout.dart';
 import 'package:suvarna/data/home_rates.dart';
 import 'package:suvarna/data/markup_store.dart';
 import 'package:suvarna/domain/check_schedule.dart';
@@ -297,7 +298,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Price Calculator'));
     await tester.pumpAndSettle();
-    expect(find.text('Jewellery valuation'), findsOneWidget);
+    expect(find.widgetWithText(SuvarnaHeading, 'Calculator'), findsOneWidget);
 
     final calculatorScroll = find
         .descendant(
@@ -315,42 +316,71 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    final summary = find.text('ESTIMATED TOTAL');
-    await enter(find.widgetWithText(TextField, 'Weight'), '2');
+    Future<void> tapVisible(Finder target) async {
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    final summary = find.text('Estimated cost');
+    await enter(find.widgetWithText(TextField, 'Net metal weight'), '2');
     await show(summary);
     expect(find.text('₹18,400.00'), findsWidgets);
-    expect(find.text('Not included'), findsOneWidget);
+    expect(
+        find.text('Uses saved markup. Excludes GST. Excludes making charges'),
+        findsOneWidget);
 
+    await tapVisible(find.widgetWithText(ExpansionTile, 'Making charges'));
     final making = find.widgetWithText(TextField, 'Making charge');
     await enter(making, '-1');
     expect(find.text('Enter a non-negative amount.'), findsOneWidget);
     expect(find.text('₹18,400.00'), findsNothing);
 
-    final percent = find.widgetWithText(ChoiceChip, '%');
-    await tester.ensureVisible(percent);
-    await tester.tap(percent);
-    await tester.pumpAndSettle();
+    await tapVisible(find.widgetWithText(ChoiceChip, '%'));
     await enter(making, '10');
+    await tapVisible(find.widgetWithText(ExpansionTile, 'Markup and tax'));
     final gst = find.text('Include GST (3%)');
-    await tester.ensureVisible(gst);
-    await tester.tap(gst);
-    await tester.pumpAndSettle();
+    await tapVisible(gst);
     await show(summary);
+    expect(find.text('₹20,847.20'), findsOneWidget);
+    await tapVisible(find.text('View itemized bill'));
     expect(find.text('₹80.00'), findsOneWidget);
     expect(find.text('₹1,840.00'), findsOneWidget);
     expect(find.text('₹20,240.00'), findsOneWidget);
     expect(find.text('₹607.20'), findsOneWidget);
-    expect(find.text('₹20,847.20'), findsOneWidget);
+    expect(find.text('₹20,847.20'), findsWidgets);
 
-    final reverse = find.text('Rupees → Grams');
-    await tester.ensureVisible(reverse);
-    await tester.pumpAndSettle();
-    await tester.tap(reverse);
-    await tester.pumpAndSettle();
+    await tapVisible(find.text('Find weight'));
     await enter(find.widgetWithText(TextField, 'Budget'), '₹20,847.20');
-    await show(find.text('ESTIMATED WEIGHT'));
-    expect(find.text('2.0000 g'), findsOneWidget);
+    await show(find.text('Estimated weight'));
+    await tapVisible(find.text('View itemized bill'));
+    expect(find.text('2.0000 g'), findsWidgets);
     expect(find.text('₹607.20'), findsOneWidget);
     expect(repo.refreshes, 1);
+  });
+
+  testWidgets('calculator estimate stays above an open keyboard',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 740);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetViewInsets);
+    final rates = HomeRates.decode(jsonEncode(publishedRows()));
+    final repo = PageRepository(rates)..result.complete(rates);
+    await tester.pumpWidget(SuvarnaApp(repository: repo));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Calculator'));
+    await tester.pumpAndSettle();
+    final weight = find.widgetWithText(TextField, 'Net metal weight');
+    await tester.ensureVisible(weight);
+    await tester.enterText(weight, '10.5');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 310);
+    await tester.pumpAndSettle();
+    final estimate = find.byKey(const ValueKey('calculator-result'));
+    expect(tester.getBottomRight(estimate).dy, lessThan(430));
+    expect(find.text('₹96,180.00'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

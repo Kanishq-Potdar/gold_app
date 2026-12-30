@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:suvarna/app/suvarna_app.dart';
+import 'package:suvarna/app/suvarna_layout.dart';
 import 'package:suvarna/app/suvarna_theme.dart';
 import 'package:suvarna/data/home_rates.dart';
 import 'package:suvarna/data/markup_store.dart';
@@ -89,7 +90,7 @@ void main() {
       await tapVisible(find.text('Tools').last);
       expect(find.text('TOOLS & UTILITIES'), findsOneWidget);
       await tapVisible(find.text('Price Calculator'));
-      expect(find.text('Jewellery valuation'), findsOneWidget);
+      expect(find.widgetWithText(SuvarnaHeading, 'Calculator'), findsOneWidget);
       await tapVisible(find.text('Tools').last);
       final platinum = find.text('Platinum Rate History');
       await tester.scrollUntilVisible(platinum, 150,

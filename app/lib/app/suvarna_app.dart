@@ -81,25 +81,27 @@ class _SuvarnaAppState extends State<SuvarnaApp> {
       title: 'Suvarna',
       debugShowCheckedModeBanner: false,
       theme: SuvarnaTheme.forMetal(_metal),
-      home: Scaffold(
-        appBar: AppBar(
-          centerTitle: false,
-          titleSpacing: 24,
-          flexibleSpace: const SafeArea(
-            child: Center(
-              child: SizedBox(
-                width: SuvarnaTheme.maxWidth,
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 24),
-                    child: Text(
-                      'Suvarna',
-                      style: TextStyle(
-                        fontFamily: SuvarnaTheme.serif,
-                        fontSize: 25,
-                        fontWeight: FontWeight.w600,
-                        color: SuvarnaTheme.deepGold,
+      home: Builder(
+        builder: (context) => Scaffold(
+          appBar: AppBar(
+            centerTitle: false,
+            titleSpacing: 24,
+            flexibleSpace: const SafeArea(
+              child: Center(
+                child: SizedBox(
+                  width: SuvarnaTheme.maxWidth,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 24),
+                      child: Text(
+                        'Suvarna',
+                        style: TextStyle(
+                          fontFamily: SuvarnaTheme.serif,
+                          fontSize: 25,
+                          fontWeight: FontWeight.w600,
+                          color: SuvarnaTheme.deepGold,
+                        ),
                       ),
                     ),
                   ),
@@ -107,116 +109,118 @@ class _SuvarnaAppState extends State<SuvarnaApp> {
               ),
             ),
           ),
-        ),
-        body: SafeArea(
-          top: false,
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints:
-                  const BoxConstraints(maxWidth: SuvarnaTheme.maxWidth),
-              child: IndexedStack(
-                index: _tab,
-                children: [
-                  Builder(
-                      builder: (context) => RatesHome(
-                            repository: widget.repository,
-                            metal: _metal,
-                            purity: _purity,
-                            onMetalChanged: (metal) =>
-                                setState(() => _metal = metal),
-                            onPurityChanged: (purity) =>
-                                setState(() => _purity = purity),
-                            onRatesChanged: (rates) =>
-                                setState(() => _rates = rates),
-                            schedule: widget.schedule,
-                            markup: _markups[_metal],
-                            historyRepository: widget.historyRepository,
-                            onEditMarkup: _markupsLoaded
-                                ? () => _editMarkup(context)
-                                : null,
-                          )),
-                  PriceCalculator(
-                    rates: _rates,
-                    metal: _metal,
-                    purity: _purity,
-                    markup: _markups[_metal],
-                    schedule: widget.schedule,
-                    onMetalChanged: (metal) => setState(() => _metal = metal),
-                    onPurityChanged: (purity) =>
-                        setState(() => _purity = purity),
-                  ),
-                  Builder(
-                      builder: (context) => ToolsScreen(
-                            onCalculator: () => setState(() => _tab = 1),
-                            onHistory: widget.historyRepository == null
-                                ? null
-                                : (metal) => HistoryScreen.open(context,
-                                    repository: widget.historyRepository!,
-                                    metal: metal,
-                                    purity: _purity),
-                          )),
-                ],
+          body: SafeArea(
+            top: false,
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints:
+                    const BoxConstraints(maxWidth: SuvarnaTheme.maxWidth),
+                child: IndexedStack(
+                  index: _tab,
+                  children: [
+                    Builder(
+                        builder: (context) => RatesHome(
+                              repository: widget.repository,
+                              metal: _metal,
+                              purity: _purity,
+                              onMetalChanged: (metal) =>
+                                  setState(() => _metal = metal),
+                              onPurityChanged: (purity) =>
+                                  setState(() => _purity = purity),
+                              onRatesChanged: (rates) =>
+                                  setState(() => _rates = rates),
+                              schedule: widget.schedule,
+                              markup: _markups[_metal],
+                              historyRepository: widget.historyRepository,
+                              onEditMarkup: _markupsLoaded
+                                  ? () => _editMarkup(context)
+                                  : null,
+                            )),
+                    PriceCalculator(
+                      rates: _rates,
+                      metal: _metal,
+                      purity: _purity,
+                      markup: _markups[_metal],
+                      schedule: widget.schedule,
+                      keyboardVisible:
+                          MediaQuery.viewInsetsOf(context).bottom > 0,
+                      onMetalChanged: (metal) => setState(() => _metal = metal),
+                      onPurityChanged: (purity) =>
+                          setState(() => _purity = purity),
+                    ),
+                    Builder(
+                        builder: (context) => ToolsScreen(
+                              onCalculator: () => setState(() => _tab = 1),
+                              onHistory: widget.historyRepository == null
+                                  ? null
+                                  : (metal) => HistoryScreen.open(context,
+                                      repository: widget.historyRepository!,
+                                      metal: metal,
+                                      purity: _purity),
+                            )),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-        bottomNavigationBar: Builder(
-          builder: (context) {
-            if (MediaQuery.viewInsetsOf(context).bottom > 0) {
-              return const SizedBox.shrink();
-            }
-            return SafeArea(
-              top: false,
-              child: Center(
-                heightFactor: 1,
-                child: ConstrainedBox(
-                  constraints:
-                      const BoxConstraints(maxWidth: SuvarnaTheme.maxWidth),
-                  child: DecoratedBox(
-                    decoration: const BoxDecoration(
-                      border:
-                          Border(top: BorderSide(color: SuvarnaTheme.border)),
-                    ),
-                    child: Row(
-                      children: [
-                        for (final (index, label)
-                            in const ['Home', 'Calculator', 'Tools'].indexed)
-                          Expanded(
-                            child: Semantics(
-                              selected: _tab == index,
-                              child: TextButton(
-                                style: TextButton.styleFrom(
-                                  minimumSize: const Size(0, 52),
-                                  padding: const EdgeInsets.symmetric(
-                                      vertical: 10, horizontal: 2),
-                                  foregroundColor: _tab == index
-                                      ? SuvarnaTheme.deepGold
-                                      : SuvarnaTheme.muted,
-                                ),
-                                onPressed: () => setState(() => _tab = index),
-                                child: Text(
-                                  label,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontWeight: _tab == index
-                                        ? FontWeight.w800
-                                        : FontWeight.w600,
-                                    decoration: _tab == index
-                                        ? TextDecoration.underline
-                                        : null,
+          bottomNavigationBar: Builder(
+            builder: (context) {
+              if (MediaQuery.viewInsetsOf(context).bottom > 0) {
+                return const SizedBox.shrink();
+              }
+              return SafeArea(
+                top: false,
+                child: Center(
+                  heightFactor: 1,
+                  child: ConstrainedBox(
+                    constraints:
+                        const BoxConstraints(maxWidth: SuvarnaTheme.maxWidth),
+                    child: DecoratedBox(
+                      decoration: const BoxDecoration(
+                        border:
+                            Border(top: BorderSide(color: SuvarnaTheme.border)),
+                      ),
+                      child: Row(
+                        children: [
+                          for (final (index, label)
+                              in const ['Home', 'Calculator', 'Tools'].indexed)
+                            Expanded(
+                              child: Semantics(
+                                selected: _tab == index,
+                                child: TextButton(
+                                  style: TextButton.styleFrom(
+                                    minimumSize: const Size(0, 52),
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 10, horizontal: 2),
+                                    foregroundColor: _tab == index
+                                        ? SuvarnaTheme.deepGold
+                                        : SuvarnaTheme.muted,
+                                  ),
+                                  onPressed: () => setState(() => _tab = index),
+                                  child: Text(
+                                    label,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontWeight: _tab == index
+                                          ? FontWeight.w800
+                                          : FontWeight.w600,
+                                      decoration: _tab == index
+                                          ? TextDecoration.underline
+                                          : null,
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );
