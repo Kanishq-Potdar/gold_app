@@ -52,8 +52,9 @@ class _PriceCalculatorState extends State<PriceCalculator> {
     final rate = widget.rates?[widget.metal];
     final type = Theme.of(context).textTheme;
     final palette = SuvarnaTheme.colors(widget.metal);
-    final input = parseDecimalInput(_input.text);
-    final making = parseDecimalInput(_makingInput.text);
+    final input = parseDecimalInput(_input.text, money: !_toRupees);
+    final making = parseDecimalInput(_makingInput.text,
+        money: _makingType == MarkupType.perGram);
     final makingError = _makingInput.text.trim().isNotEmpty && making == null
         ? 'Enter a non-negative amount.'
         : null;
@@ -67,7 +68,11 @@ class _PriceCalculatorState extends State<PriceCalculator> {
     String? basis;
     String? adjusted;
     if (_input.text.trim().isNotEmpty && (input == null || input <= 0)) {
-      error = 'Enter a number greater than zero.';
+      error = input == null
+          ? (_toRupees
+              ? 'Use a number such as 10.5.'
+              : 'Use an amount such as ₹1,00,000.')
+          : 'Enter a number greater than zero.';
     }
     if (rate != null) {
       try {

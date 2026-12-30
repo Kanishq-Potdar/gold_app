@@ -272,6 +272,16 @@ void main() {
     await tester.tap(find.text('Save markup'));
     await tester.pumpAndSettle();
     expect(find.text('Enter a non-negative amount.'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceChip, '%'));
+    await tester.pumpAndSettle();
+    expect(
+        tester
+            .widget<TextField>(find.byType(TextField).hitTestable())
+            .controller!
+            .text,
+        isEmpty);
+    await tester.tap(find.widgetWithText(ChoiceChip, '₹/g'));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).hitTestable(), '40');
     await tester.tap(find.text('Save markup'));
     await tester.pumpAndSettle();
@@ -331,7 +341,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(reverse);
     await tester.pumpAndSettle();
-    await enter(find.widgetWithText(TextField, 'Budget'), '20847.20');
+    await enter(find.widgetWithText(TextField, 'Budget'), '₹20,847.20');
     await show(find.text('ESTIMATED WEIGHT'));
     expect(find.text('2.0000 g'), findsOneWidget);
     expect(find.text('₹607.20'), findsOneWidget);

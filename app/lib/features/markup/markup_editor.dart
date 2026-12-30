@@ -37,7 +37,8 @@ class _MarkupEditorState extends State<MarkupEditor> {
   Future<void> _save({bool clear = false}) async {
     JewellerMarkup? markup;
     if (!clear) {
-      final amount = parseDecimalInput(_amount.text);
+      final amount =
+          parseDecimalInput(_amount.text, money: _type == MarkupType.perGram);
       if (amount == null) {
         setState(() => _error = 'Enter a non-negative amount.');
         return;
@@ -105,8 +106,16 @@ class _MarkupEditorState extends State<MarkupEditor> {
                   SuvarnaChoiceChip(
                     label: Text(type == MarkupType.perGram ? '₹/g' : '%'),
                     selected: _type == type,
-                    onSelected:
-                        _saving ? null : (_) => setState(() => _type = type),
+                    onSelected: _saving
+                        ? null
+                        : (_) {
+                            if (_type == type) return;
+                            setState(() {
+                              _type = type;
+                              _amount.clear();
+                              _error = null;
+                            });
+                          },
                   ),
               ]),
               const SizedBox(height: 12),

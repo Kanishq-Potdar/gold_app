@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'metal.dart';
 
@@ -123,6 +124,7 @@ abstract final class SuvarnaTheme {
       textTheme: textTheme.apply(bodyColor: ink, displayColor: ink),
       scaffoldBackgroundColor: canvas,
       appBarTheme: const AppBarTheme(
+        systemOverlayStyle: SystemUiOverlayStyle.dark,
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         centerTitle: true,
