@@ -19,7 +19,7 @@ class ToolsScreen extends StatelessWidget {
         const SizedBox(height: SuvarnaTheme.gutter),
         _ToolLink(
           title: 'Price Calculator',
-          subtitle: 'Convert weight and budget',
+          subtitle: 'Estimate weight or cost with making charges and GST',
           icon: Icons.calculate_outlined,
           onTap: onCalculator,
         ),

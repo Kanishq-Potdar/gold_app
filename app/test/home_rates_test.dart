@@ -11,6 +11,7 @@ import 'package:suvarna/data/markup_store.dart';
 import 'package:suvarna/domain/check_schedule.dart';
 import 'package:suvarna/domain/metal.dart';
 import 'package:suvarna/domain/pricing.dart';
+import 'package:suvarna/features/calculator/price_calculator.dart';
 
 const project = 'https://pkxluqzhxtrjekyzvvir.supabase.co';
 const key = 'sb_publishable_test_fixture';
@@ -244,7 +245,7 @@ void main() {
     expect((await open().load(Metal.silver))?.value, 2.5);
   });
 
-  testWidgets('Home saves markup and calculator uses it in both directions',
+  testWidgets('Tools calculator applies markup, making charges and GST',
       (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 900);
@@ -276,16 +277,64 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Local estimate · ₹9,200.00/g'), findsOneWidget);
 
-    await tester.tap(find.text('Calculator'));
+    await tester.tap(find.text('Tools').last);
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).hitTestable(), '2');
+    await tester.tap(find.text('Price Calculator'));
     await tester.pumpAndSettle();
-    expect(find.text('₹18,400.00'), findsOneWidget);
-    await tester.tap(find.text('Rupees → Grams'));
+    expect(find.text('Jewellery valuation'), findsOneWidget);
+
+    final calculatorScroll = find
+        .descendant(
+            of: find.byType(PriceCalculator), matching: find.byType(Scrollable))
+        .first;
+    Future<void> show(Finder target) async {
+      await tester.scrollUntilVisible(target, 150,
+          scrollable: calculatorScroll);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> enter(Finder field, String value) async {
+      await tester.ensureVisible(field);
+      await tester.enterText(field, value);
+      await tester.pumpAndSettle();
+    }
+
+    final summary = find.text('ESTIMATED TOTAL');
+    await enter(find.widgetWithText(TextField, 'Weight'), '2');
+    await show(summary);
+    expect(find.text('₹18,400.00'), findsWidgets);
+    expect(find.text('Not included'), findsOneWidget);
+
+    final making = find.widgetWithText(TextField, 'Making charge');
+    await enter(making, '-1');
+    expect(find.text('Enter a non-negative amount.'), findsOneWidget);
+    expect(find.text('₹18,400.00'), findsNothing);
+
+    final percent = find.widgetWithText(ChoiceChip, '%');
+    await tester.ensureVisible(percent);
+    await tester.tap(percent);
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).hitTestable(), '18400');
+    await enter(making, '10');
+    final gst = find.text('Include GST (3%)');
+    await tester.ensureVisible(gst);
+    await tester.tap(gst);
     await tester.pumpAndSettle();
+    await show(summary);
+    expect(find.text('₹80.00'), findsOneWidget);
+    expect(find.text('₹1,840.00'), findsOneWidget);
+    expect(find.text('₹20,240.00'), findsOneWidget);
+    expect(find.text('₹607.20'), findsOneWidget);
+    expect(find.text('₹20,847.20'), findsOneWidget);
+
+    final reverse = find.text('Rupees → Grams');
+    await tester.ensureVisible(reverse);
+    await tester.pumpAndSettle();
+    await tester.tap(reverse);
+    await tester.pumpAndSettle();
+    await enter(find.widgetWithText(TextField, 'Budget'), '20847.20');
+    await show(find.text('ESTIMATED WEIGHT'));
     expect(find.text('2.0000 g'), findsOneWidget);
+    expect(find.text('₹607.20'), findsOneWidget);
     expect(repo.refreshes, 1);
   });
 }

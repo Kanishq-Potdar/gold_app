@@ -34,12 +34,16 @@ class PriceCalculator extends StatefulWidget {
 
 class _PriceCalculatorState extends State<PriceCalculator> {
   final _input = TextEditingController();
+  final _makingInput = TextEditingController();
   bool _toRupees = true;
   bool _useMarkup = true;
+  MarkupType _makingType = MarkupType.perGram;
+  bool _includeGst = false;
 
   @override
   void dispose() {
     _input.dispose();
+    _makingInput.dispose();
     super.dispose();
   }
 
@@ -49,7 +53,16 @@ class _PriceCalculatorState extends State<PriceCalculator> {
     final type = Theme.of(context).textTheme;
     final palette = SuvarnaTheme.colors(widget.metal);
     final input = parseDecimalInput(_input.text);
+    final making = parseDecimalInput(_makingInput.text);
+    final makingError = _makingInput.text.trim().isNotEmpty && making == null
+        ? 'Enter a non-negative amount.'
+        : null;
+    final appliesMarkup = _useMarkup && widget.markup != null;
+    final gstPercent = JewelleryPricing.retailGstPercent;
     String? error;
+    String? calculationError;
+    JewelleryBreakdown? breakdown;
+    String? total;
     String? result;
     String? basis;
     String? adjusted;
@@ -64,13 +77,26 @@ class _PriceCalculatorState extends State<PriceCalculator> {
         );
         basis = '₹${formatInr(estimate.referenceInrPerGram)}/g';
         adjusted = '₹${formatInr(estimate.adjustedInrPerGram)}/g';
-        if (input != null && input > 0) {
-          result = _toRupees
-              ? '₹${formatInr(estimate.valueForGrams(input))}'
-              : '${estimate.gramsForBudget(input).toStringAsFixed(4)} g';
+        if (input != null && input > 0 && makingError == null) {
+          final price = JewelleryPricing(
+            estimate,
+            makingCharge: making == null
+                ? null
+                : switch (_makingType) {
+                    MarkupType.perGram => JewellerMarkup.perGram(making),
+                    MarkupType.percent => JewellerMarkup.percent(making),
+                  },
+            includeGst: _includeGst,
+          );
+          final calculated =
+              _toRupees ? price.forWeight(input) : price.forBudget(input);
+          total = _rupees(calculated.total);
+          result =
+              _toRupees ? total : '${calculated.grams.toStringAsFixed(4)} g';
+          breakdown = calculated;
         }
       } on ArgumentError {
-        error = 'Amount or adjusted rate is outside the supported range.';
+        calculationError = 'Estimate is outside the supported range.';
       }
     }
 
@@ -142,6 +168,49 @@ class _PriceCalculatorState extends State<PriceCalculator> {
                   onChanged: (value) => setState(() => _useMarkup = value),
                 ),
               ),
+            const SizedBox(height: 16),
+            Text('MAKING CHARGES (OPTIONAL)', style: type.labelSmall),
+            Wrap(spacing: 8, children: [
+              for (final unit in MarkupType.values)
+                SuvarnaChoiceChip(
+                  label: Text(unit == MarkupType.perGram ? '₹/g' : '%'),
+                  selected: _makingType == unit,
+                  onSelected: (_) {
+                    if (_makingType == unit) return;
+                    setState(() {
+                      _makingType = unit;
+                      _makingInput.clear();
+                    });
+                  },
+                ),
+            ]),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _makingInput,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(
+                labelText: 'Making charge',
+                suffixText: _makingType == MarkupType.perGram ? '₹/g' : '%',
+                errorText: makingError,
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+            if (_makingType == MarkupType.percent) ...[
+              const SizedBox(height: 8),
+              Text('Percentage of metal value after any applied markup.',
+                  style: type.bodySmall),
+            ],
+            const SizedBox(height: 8),
+            Material(
+              type: MaterialType.transparency,
+              child: SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text('Include GST ($gstPercent%)'),
+                value: _includeGst,
+                onChanged: (value) => setState(() => _includeGst = value),
+              ),
+            ),
           ]),
         ),
         const SizedBox(height: SuvarnaTheme.margin),
@@ -157,11 +226,29 @@ class _PriceCalculatorState extends State<PriceCalculator> {
             else ...[
               if (basis != null)
                 Text('${rate.quote.source.label} reference rate · $basis'),
-              if (adjusted != null && _useMarkup && widget.markup != null)
+              if (adjusted != null && appliesMarkup)
                 Text('Rate with markup · $adjusted'),
               if (widget.schedule.missedCheck(rate.lastChecked, DateTime.now()))
                 const Text('Stale · an expected check was missed'),
+              if (calculationError != null)
+                Text(calculationError,
+                    style:
+                        TextStyle(color: Theme.of(context).colorScheme.error)),
               const SizedBox(height: 12),
+              if (breakdown != null) ...[
+                _BreakdownLine('Metal value', _rupees(breakdown.metalValue)),
+                if (appliesMarkup)
+                  _BreakdownLine('Saved markup', _rupees(breakdown.markup)),
+                _BreakdownLine(
+                    'Making charges', _rupees(breakdown.makingCharges)),
+                _BreakdownLine(
+                    'Subtotal before GST', _rupees(breakdown.subtotal)),
+                _BreakdownLine(
+                  _includeGst ? 'GST ($gstPercent%)' : 'GST',
+                  _includeGst ? _rupees(breakdown.gst) : 'Not included',
+                ),
+                const SizedBox(height: 12),
+              ],
               Container(
                 width: double.infinity,
                 decoration: SuvarnaTheme.panel(
@@ -172,18 +259,43 @@ class _PriceCalculatorState extends State<PriceCalculator> {
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(_toRupees ? 'ESTIMATED PRICE' : 'ESTIMATED WEIGHT',
+                      Text(_toRupees ? 'ESTIMATED TOTAL' : 'ESTIMATED WEIGHT',
                           style: type.labelSmall),
                       Text(result ?? '—',
                           style: type.displaySmall
                               ?.copyWith(color: palette.foreground)),
-                      const Text(rateExclusions),
+                      if (!_toRupees && total != null)
+                        _BreakdownLine('Estimated cost', total),
                     ]),
               ),
             ],
           ]),
         ),
       ],
+    );
+  }
+}
+
+String _rupees(double amount) => '₹${formatInr(amount)}';
+
+class _BreakdownLine extends StatelessWidget {
+  const _BreakdownLine(this.label, this.amount);
+
+  final String label;
+  final String amount;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: Text(label)),
+          const SizedBox(width: 8),
+          Expanded(child: Text(amount, textAlign: TextAlign.end)),
+        ],
+      ),
     );
   }
 }

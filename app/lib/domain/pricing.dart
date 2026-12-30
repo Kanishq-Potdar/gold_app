@@ -116,6 +116,78 @@ class PriceEstimate {
       );
 }
 
+class JewelleryPricing {
+  JewelleryPricing(
+    this.metalRate, {
+    JewellerMarkup? makingCharge,
+    this.includeGst = false,
+  }) : _makingPerGram = _nonNegative(
+          switch (makingCharge?.type) {
+            null => 0,
+            MarkupType.perGram => makingCharge!.value,
+            MarkupType.percent =>
+              metalRate.adjustedInrPerGram * (makingCharge!.value / 100),
+          },
+          'making charge per gram',
+        );
+
+  // GST Council Gems & Jewellery FAQ, Q7, for a retail jewellery purchase.
+  static const retailGstPercent = 3;
+
+  final PriceEstimate metalRate;
+  final bool includeGst;
+  final double _makingPerGram;
+
+  double get _gstRate => includeGst ? retailGstPercent / 100 : 0;
+
+  JewelleryBreakdown forWeight(double grams) {
+    final metalWithMarkup = metalRate.valueForGrams(grams);
+    final subtotal = _positive(
+      metalWithMarkup + _makingPerGram * grams,
+      'subtotal',
+    );
+    final gst = subtotal * _gstRate;
+    _positive(subtotal + gst, 'total');
+    return JewelleryBreakdown._(
+      grams: grams,
+      metalValue: metalRate.referenceInrPerGram * grams,
+      markup: (metalRate.adjustedInrPerGram - metalRate.referenceInrPerGram) *
+          grams,
+      makingCharges: _makingPerGram * grams,
+      subtotal: subtotal,
+      gst: gst,
+    );
+  }
+
+  JewelleryBreakdown forBudget(double inr) {
+    final totalPerGram = _positive(
+      (metalRate.adjustedInrPerGram + _makingPerGram) * (1 + _gstRate),
+      'total per gram',
+    );
+    return forWeight(_positive(inr, 'budget') / totalPerGram);
+  }
+}
+
+class JewelleryBreakdown {
+  const JewelleryBreakdown._({
+    required this.grams,
+    required this.metalValue,
+    required this.markup,
+    required this.makingCharges,
+    required this.subtotal,
+    required this.gst,
+  });
+
+  final double grams;
+  final double metalValue;
+  final double markup;
+  final double makingCharges;
+  final double subtotal;
+  final double gst;
+
+  double get total => subtotal + gst;
+}
+
 /// Display rounding only. Decimal half-paise values round up.
 int roundInrToPaise(double inr) {
   _nonNegative(inr, 'INR amount');
