@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../app/metal.dart';
-import '../../app/suvarna_theme.dart';
 import '../../data/price_history.dart';
 import 'history_plot.dart';
 import 'history_screen.dart';
@@ -55,28 +54,19 @@ class _HomeHistoryPreviewState extends State<HomeHistoryPreview> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (history != null && history.points.isNotEmpty)
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: SuvarnaTheme.panel(
-                    color: SuvarnaTheme.ivory,
-                    radius: SuvarnaTheme.tileRadius,
-                    shadows: const [],
-                  ),
-                  child: HistoryPlot(
-                    history: history,
-                    purity: widget.purity,
-                    accent: Theme.of(context).colorScheme.primary,
-                    height: 48,
-                  ),
+                HistoryPlot(
+                  history: history,
+                  purity: widget.purity,
+                  accent: Theme.of(context).colorScheme.primary,
+                  height: 48,
                 ),
               Wrap(
                 crossAxisAlignment: WrapCrossAlignment.center,
                 spacing: 8,
                 children: [
                   Text(label, style: Theme.of(context).textTheme.bodySmall),
-                  TextButton.icon(
-                    icon: const Icon(Icons.show_chart, size: 18),
-                    label: const Text('Price history'),
+                  TextButton(
+                    child: const Text('Price history'),
                     onPressed: () => HistoryScreen.open(
                       context,
                       metal: widget.metal,

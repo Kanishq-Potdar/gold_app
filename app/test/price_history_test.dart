@@ -160,6 +160,7 @@ void main() {
     expect(find.byType(HistoryPlot), findsOneWidget);
     expect(history.calls, [(Metal.gold, HistoryRange.week)]);
     await tester.ensureVisible(find.text('Price history'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Price history'));
     await tester.pumpAndSettle();
     expect(find.text('One recorded day. A trend needs at least two.'),

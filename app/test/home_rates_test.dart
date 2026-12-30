@@ -197,8 +197,12 @@ void main() {
     repo.result.complete(HomeRates.decode(jsonEncode(publishedRows())));
     await tester.pumpAndSettle();
     expect(find.textContaining('9,160.00', findRichText: true), findsOneWidget);
-    expect(find.text('Last checked 2026-12-23 · 12:15 IST'), findsOneWidget);
-    expect(find.text('excl. GST and making charges'), findsOneWidget);
+    expect(find.text('Last checked 23 Dec at 12:15 pm IST'), findsOneWidget);
+    expect(find.text('Excludes GST and making charges'), findsOneWidget);
+    for (final grade in ['24K', '22K', '18K', '14K']) {
+      expect(find.text(grade), findsOneWidget);
+    }
+    expect(find.textContaining('IBJA'), findsOneWidget);
   });
 
   testWidgets(
@@ -214,11 +218,12 @@ void main() {
         find.text('Offline or network unavailable. Showing last saved prices.'),
         findsOneWidget);
     expect(find.textContaining('Stale'), findsOneWidget);
-    await tester.ensureVisible(find.text('PLATINUM'));
-    await tester.tap(find.text('PLATINUM'));
+    await tester.ensureVisible(find.text('Platinum'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Platinum'));
     await tester.pumpAndSettle();
     expect(find.text('Platinum'), findsOneWidget);
-    expect(find.text('Spot'), findsOneWidget);
+    expect(find.text('Platinum rate details'), findsOneWidget);
     expect(repo.refreshes, 1);
   });
 
@@ -266,6 +271,7 @@ void main() {
     repo.result.complete(HomeRates.decode(jsonEncode(publishedRows())));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Local jeweller markup'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Local jeweller markup'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).hitTestable(), '-40');
@@ -285,7 +291,7 @@ void main() {
     await tester.enterText(find.byType(TextField).hitTestable(), '40');
     await tester.tap(find.text('Save markup'));
     await tester.pumpAndSettle();
-    expect(find.text('Local estimate · ₹9,200.00/g'), findsOneWidget);
+    expect(find.text('Local estimate ₹9,200.00/g'), findsOneWidget);
 
     await tester.tap(find.text('Tools').last);
     await tester.pumpAndSettle();

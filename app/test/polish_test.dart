@@ -72,10 +72,8 @@ void main() {
       }
 
       expect(find.textContaining('Last checked'), findsOneWidget);
-      final selected = tester
-          .widgetList<ChoiceChip>(find.byType(ChoiceChip))
-          .firstWhere((chip) => chip.selected);
-      expect(selected.labelStyle?.color, SuvarnaTheme.paper);
+      expect(tester.widget<Text>(find.text('22K')).style?.color,
+          SuvarnaTheme.deepGold);
       final markup = find.text('Local jeweller markup');
       await tester.scrollUntilVisible(markup, 180,
           scrollable: find
