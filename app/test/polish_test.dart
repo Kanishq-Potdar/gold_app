@@ -88,15 +88,16 @@ void main() {
       await tapVisible(find.byTooltip('Close markup'));
 
       await tapVisible(find.text('Tools').last);
-      expect(find.text('TOOLS & UTILITIES'), findsOneWidget);
-      await tapVisible(find.text('Price Calculator'));
+      expect(find.widgetWithText(SuvarnaHeading, 'Tools'), findsOneWidget);
+      await tapVisible(find.text('Price calculator'));
       expect(find.widgetWithText(SuvarnaHeading, 'Calculator'), findsOneWidget);
       await tapVisible(find.text('Tools').last);
-      final platinum = find.text('Platinum Rate History');
+      final platinum = find.widgetWithText(ListTile, 'Platinum rate history');
       await tester.scrollUntilVisible(platinum, 150,
           scrollable: find.byType(Scrollable).last);
       await tapVisible(platinum);
-      expect(find.text('Platinum rate history'), findsWidgets);
+      expect(find.widgetWithText(SuvarnaHeading, 'Platinum rate history'),
+          findsOneWidget);
       await tapVisible(find.text('1 month'));
       expect(find.text('2 of 30 calendar days recorded'), findsOneWidget);
       expect(

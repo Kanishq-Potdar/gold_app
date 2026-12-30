@@ -296,7 +296,7 @@ void main() {
 
     await tester.tap(find.text('Tools').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Price Calculator'));
+    await tester.tap(find.text('Price calculator'));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(SuvarnaHeading, 'Calculator'), findsOneWidget);
 
