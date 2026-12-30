@@ -63,10 +63,11 @@ class _SuvarnaAppState extends State<SuvarnaApp> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
       builder: (context) => MarkupEditor(
         metal: metal,
         initial: _markups[metal],
+        quote: _rates?[metal].quote,
+        purity: _purity,
         onSave: (markup) async {
           await widget.markupStore!.save(metal, markup);
           if (mounted) setState(() => _markups[metal] = markup);
