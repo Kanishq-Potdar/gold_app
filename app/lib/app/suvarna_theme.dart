@@ -73,7 +73,7 @@ abstract final class SuvarnaTheme {
         boxShadow: shadows,
       );
 
-  static ThemeData forMetal(Metal metal) {
+  static ThemeData forMetal(Metal metal, {bool homeLayout = false}) {
     final palette = colors(metal);
     final primary = palette.foreground;
     const textTheme = TextTheme(
@@ -123,16 +123,23 @@ abstract final class SuvarnaTheme {
         selectedColor: primary,
         backgroundColor: inset,
         checkmarkColor: paper,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        side: BorderSide.none,
+        shape: homeLayout
+            ? const StadiumBorder()
+            : RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        side: homeLayout ? const BorderSide(color: border) : BorderSide.none,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: paper,
         border: OutlineInputBorder(borderRadius: tileRadius),
       ),
-      textTheme: textTheme.apply(bodyColor: ink, displayColor: ink),
-      scaffoldBackgroundColor: ivory,
+      textTheme: (homeLayout
+              ? textTheme.copyWith(
+                  bodyMedium: const TextStyle(fontSize: 13, height: 18 / 13))
+              : textTheme)
+          .apply(bodyColor: ink, displayColor: ink),
+      scaffoldBackgroundColor:
+          homeLayout && metal == Metal.platinum ? palette.tint : ivory,
       appBarTheme: const AppBarTheme(
         systemOverlayStyle: SystemUiOverlayStyle.dark,
         backgroundColor: Colors.transparent,

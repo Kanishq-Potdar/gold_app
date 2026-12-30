@@ -3,8 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../app/metal.dart';
-import '../../app/suvarna_layout.dart';
-import '../../app/suvarna_theme.dart';
 import '../../data/home_rates.dart';
 import '../../data/price_history.dart';
 import '../../domain/check_schedule.dart';
@@ -111,20 +109,21 @@ class _RatesHomeState extends State<RatesHome> {
       null => null,
     };
     if (rates == null) {
-      return ListView(
-        padding: SuvarnaTheme.pageInsets,
-        children: [
-          const SuvarnaHeading('Rate board'),
-          if (_refreshing) const LinearProgressIndicator(),
-          const SizedBox(height: 12),
-          Text(_refreshing ? 'Loading prices…' : message!),
-          if (!_refreshing)
-            Align(
-              alignment: Alignment.centerLeft,
-              child:
-                  TextButton(onPressed: _refresh, child: const Text('Retry')),
-            ),
-        ],
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_refreshing) const CircularProgressIndicator(),
+              const SizedBox(height: 12),
+              Text(_refreshing ? 'Loading prices…' : message!,
+                  textAlign: TextAlign.center),
+              if (!_refreshing)
+                TextButton(onPressed: _refresh, child: const Text('Retry')),
+            ],
+          ),
+        ),
       );
     }
     return RatesView(

@@ -63,53 +63,59 @@ class _SuvarnaAppState extends State<SuvarnaApp> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (context) => MarkupEditor(
-        metal: metal,
-        initial: _markups[metal],
-        quote: _rates?[metal].quote,
-        purity: _purity,
-        onSave: (markup) async {
-          await widget.markupStore!.save(metal, markup);
-          if (mounted) setState(() => _markups[metal] = markup);
-        },
+      builder: (context) => Theme(
+        data: SuvarnaTheme.forMetal(metal),
+        child: MarkupEditor(
+          metal: metal,
+          initial: _markups[metal],
+          quote: _rates?[metal].quote,
+          purity: _purity,
+          onSave: (markup) async {
+            await widget.markupStore!.save(metal, markup);
+            if (mounted) setState(() => _markups[metal] = markup);
+          },
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final isHome = _tab == 0;
     return MaterialApp(
       title: 'Suvarna',
       debugShowCheckedModeBanner: false,
-      theme: SuvarnaTheme.forMetal(_metal),
+      theme: SuvarnaTheme.forMetal(_metal, homeLayout: isHome),
       home: Builder(
         builder: (context) => Scaffold(
-          appBar: AppBar(
-            centerTitle: false,
-            titleSpacing: 24,
-            flexibleSpace: const SafeArea(
-              child: Center(
-                child: SizedBox(
-                  width: SuvarnaTheme.maxWidth,
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 24),
-                      child: Text(
-                        'Suvarna',
-                        style: TextStyle(
-                          fontFamily: SuvarnaTheme.serif,
-                          fontSize: 25,
-                          fontWeight: FontWeight.w600,
-                          color: SuvarnaTheme.deepGold,
+          appBar: isHome
+              ? AppBar(title: const Text('TODAY’S RATE'))
+              : AppBar(
+                  centerTitle: false,
+                  titleSpacing: 24,
+                  flexibleSpace: const SafeArea(
+                    child: Center(
+                      child: SizedBox(
+                        width: SuvarnaTheme.maxWidth,
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 24),
+                            child: Text(
+                              'Suvarna',
+                              style: TextStyle(
+                                fontFamily: SuvarnaTheme.serif,
+                                fontSize: 25,
+                                fontWeight: FontWeight.w600,
+                                color: SuvarnaTheme.deepGold,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ),
-          ),
           body: SafeArea(
             top: false,
             child: Align(
