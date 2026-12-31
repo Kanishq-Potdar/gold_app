@@ -1,6 +1,64 @@
+import 'package:flutter/cupertino.dart' show CupertinoSlidingSegmentedControl;
 import 'package:flutter/material.dart';
 
 import 'suvarna_theme.dart';
+
+/// An equal-width selector with a sliding thumb, supporting taps and drags.
+class SuvarnaSlider<T extends Object> extends StatelessWidget {
+  const SuvarnaSlider({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+  });
+
+  final String label;
+  final T value;
+  final Map<T, String> options;
+  final ValueChanged<T>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme.bodySmall;
+    return Semantics(
+      container: true,
+      label: label,
+      child: CupertinoSlidingSegmentedControl<T>(
+        groupValue: value,
+        backgroundColor: SuvarnaTheme.inset,
+        thumbColor: SuvarnaTheme.featuredGold,
+        disabledChildren: onChanged == null ? options.keys.toSet() : <T>{},
+        onValueChanged: (choice) {
+          if (choice != null && choice != value) onChanged?.call(choice);
+        },
+        children: {
+          for (final entry in options.entries)
+            entry.key: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 38),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 2),
+                child: Center(
+                  child: Text(
+                    entry.value,
+                    textAlign: TextAlign.center,
+                    style: text?.copyWith(
+                      color: entry.key == value
+                          ? SuvarnaTheme.deepGold
+                          : SuvarnaTheme.muted,
+                      fontWeight: entry.key == value
+                          ? FontWeight.w800
+                          : FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        },
+      ),
+    );
+  }
+}
 
 class SuvarnaHeading extends StatelessWidget {
   const SuvarnaHeading(this.label, {super.key});

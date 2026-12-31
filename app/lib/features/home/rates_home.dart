@@ -21,6 +21,7 @@ class RatesHome extends StatefulWidget {
     required this.markup,
     required this.onEditMarkup,
     required this.onRatesChanged,
+    this.onCalculator,
     this.historyRepository,
   });
 
@@ -33,6 +34,7 @@ class RatesHome extends StatefulWidget {
   final JewellerMarkup? markup;
   final VoidCallback? onEditMarkup;
   final ValueChanged<HomeRates> onRatesChanged;
+  final VoidCallback? onCalculator;
   final PriceHistoryRepository? historyRepository;
 
   @override
@@ -40,6 +42,7 @@ class RatesHome extends StatefulWidget {
 }
 
 class _RatesHomeState extends State<RatesHome> {
+  GoldQuoteQuantity _quantity = GoldQuoteQuantity.gram;
   HomeRates? _rates;
   RatesFailure? _failure;
   bool _refreshing = true;
@@ -139,6 +142,9 @@ class _RatesHomeState extends State<RatesHome> {
       markup: widget.markup,
       onEditMarkup: widget.onEditMarkup,
       historyRepository: widget.historyRepository,
+      onCalculator: widget.onCalculator,
+      quantity: _quantity,
+      onQuantityChanged: (quantity) => setState(() => _quantity = quantity),
     );
   }
 }

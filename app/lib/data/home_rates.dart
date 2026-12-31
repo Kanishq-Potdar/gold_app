@@ -108,12 +108,14 @@ class SupabaseHomeRates implements HomeRatesRepository, PriceHistoryRepository {
     required Future<String?> Function(String key) read,
     required Future<void> Function(String key, String value) write,
     DateTime Function()? now,
+    bool enableSpotPreview = false,
   })  : _origin = Uri.tryParse(projectUrl),
         _publishableKey = publishableKey,
         _client = client,
         _read = read,
         _write = write,
-        _now = now ?? DateTime.now;
+        _now = now ?? DateTime.now,
+        _enableSpotPreview = enableSpotPreview;
 
   factory SupabaseHomeRates.fromBuildConfig(http.Client client) {
     final preferences = SharedPreferencesAsync();
@@ -123,6 +125,8 @@ class SupabaseHomeRates implements HomeRatesRepository, PriceHistoryRepository {
       client: client,
       read: preferences.getString,
       write: preferences.setString,
+      enableSpotPreview:
+          const bool.fromEnvironment('ENABLE_SPOT_HISTORY_PREVIEW'),
     );
   }
 
@@ -132,6 +136,7 @@ class SupabaseHomeRates implements HomeRatesRepository, PriceHistoryRepository {
   final Future<String?> Function(String key) _read;
   final Future<void> Function(String key, String value) _write;
   final DateTime Function() _now;
+  final bool _enableSpotPreview;
 
   Uri _endpoint(String table, Map<String, String> query) {
     final origin = _origin;
@@ -213,6 +218,55 @@ class SupabaseHomeRates implements HomeRatesRepository, PriceHistoryRepository {
   @override
   Future<PriceHistory> history(Metal metal, HistoryRange range) async {
     final window = HistoryWindow(range, _now());
+    final published = await _publishedHistory(metal, window);
+    if (!_enableSpotPreview) return published;
+    try {
+      final preview = await _spotPreview(metal, window);
+      if (preview.points.length > published.points.length) return preview;
+    } on RatesFailure {
+      // An unavailable preview cannot hide the published series.
+    } on FormatException {
+      // Keep published history when the optional dataset is malformed.
+    } on ArgumentError {
+      // Ignore an out-of-range preview amount.
+    }
+    return published;
+  }
+
+  Future<PriceHistory> _spotPreview(Metal metal, HistoryWindow window) async {
+    final from = window.startDay.toIso8601String().substring(0, 10);
+    final through = window.endDay.toIso8601String().substring(0, 10);
+    final body = await _readTable('spot_history_preview', {
+      'select': 'observed_on,price_inr_per_gram',
+      'metal': 'eq.${metal.name}',
+      'and': '(observed_on.gte.$from,observed_on.lte.$through)',
+      'order': 'observed_on.asc',
+    });
+    final rows = jsonDecode(body);
+    if (rows is! List) throw const FormatException('Expected a spot array');
+    final observations = <SpotPreviewObservation>[];
+    for (final row in rows) {
+      if (row is! Map ||
+          row['observed_on'] is! String ||
+          row['price_inr_per_gram'] is! num) {
+        throw const FormatException('Expected a dated spot rate');
+      }
+      final day = DateTime.parse("${row['observed_on']}T00:00:00Z");
+      if (day.isBefore(window.startDay) || day.isAfter(window.endDay)) {
+        throw const FormatException(
+            'Spot preview date outside requested range');
+      }
+      final price = (row['price_inr_per_gram'] as num).toDouble();
+      if (price <= 0)
+        throw const FormatException('Expected a positive spot rate');
+      roundInrToPaise(price);
+      observations.add(SpotPreviewObservation(day, price));
+    }
+    return PriceHistory.spotPreview(window, observations);
+  }
+
+  Future<PriceHistory> _publishedHistory(
+      Metal metal, HistoryWindow window) async {
     final observations = <HistoryObservation>[];
     var before = window.untilUtc.toIso8601String();
     const pageSize = 500;

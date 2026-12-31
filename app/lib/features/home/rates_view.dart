@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/metal.dart';
+import '../../app/suvarna_layout.dart';
 import '../../app/suvarna_theme.dart';
 import '../../core/format_inr.dart';
 import '../../data/home_rates.dart';
@@ -8,6 +9,18 @@ import '../../data/price_history.dart';
 import '../../domain/check_schedule.dart';
 import '../../domain/pricing.dart';
 import '../history/home_history_preview.dart';
+import '../tools/tool_grid.dart';
+
+enum GoldQuoteQuantity {
+  gram('1 g', 1),
+  tenGrams('10 g', 10),
+  tola('1 tola', 11.6638);
+
+  const GoldQuoteQuantity(this.label, this.grams);
+
+  final String label;
+  final double grams;
+}
 
 class RatesView extends StatelessWidget {
   const RatesView({
@@ -24,6 +37,9 @@ class RatesView extends StatelessWidget {
     required this.markup,
     required this.onEditMarkup,
     this.historyRepository,
+    this.onCalculator,
+    required this.quantity,
+    required this.onQuantityChanged,
   });
 
   final HomeRates rates;
@@ -38,6 +54,9 @@ class RatesView extends StatelessWidget {
   final JewellerMarkup? markup;
   final VoidCallback? onEditMarkup;
   final PriceHistoryRepository? historyRepository;
+  final VoidCallback? onCalculator;
+  final GoldQuoteQuantity quantity;
+  final ValueChanged<GoldQuoteQuantity> onQuantityChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -46,6 +65,8 @@ class RatesView extends StatelessWidget {
     final palette = SuvarnaTheme.colors(metal);
     final selected = rates[metal];
     final change = selected.change(purity);
+    final now = DateTime.now();
+    final gold = metal == Metal.gold;
     final markupLabel = switch (markup?.type) {
       MarkupType.perGram => '+₹${formatInr(markup!.value)}/g',
       MarkupType.percent => '+${markup!.value}%',
@@ -116,49 +137,99 @@ class RatesView extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: SuvarnaTheme.gutter),
-              SizedBox(
-                  width: double.infinity,
-                  child: Wrap(
+              LayoutBuilder(builder: (context, constraints) {
+                final title = Text(metal.label,
+                    style: type.headlineSmall?.copyWith(color: primary));
+                if (metal != Metal.gold) {
+                  return Wrap(
                     spacing: 12,
-                    runSpacing: 6,
                     crossAxisAlignment: WrapCrossAlignment.center,
-                    alignment: WrapAlignment.spaceBetween,
                     children: [
-                      Text(metal.label,
-                          style: type.headlineSmall?.copyWith(color: primary)),
-                      if (metal == Metal.gold)
-                        _PurityPicker(
-                            purity: purity, onChanged: onPurityChanged)
-                      else if (selected.quote.fineness != null)
+                      title,
+                      if (selected.quote.fineness case final fineness?)
                         _Pill(
-                          label: '${selected.quote.fineness} fine',
-                          fill: palette.tint,
-                          color: primary,
-                        ),
+                            label: '$fineness fine',
+                            fill: palette.tint,
+                            color: primary),
                     ],
-                  )),
-              const SizedBox(height: SuvarnaTheme.small),
+                  );
+                }
+                final picker = SuvarnaSlider<GoldPurity>(
+                  label: 'Gold purity',
+                  value: purity,
+                  options: {
+                    for (final grade in GoldPurity.values.reversed)
+                      grade: grade.label
+                  },
+                  onChanged: onPurityChanged,
+                );
+                final largeText =
+                    MediaQuery.textScalerOf(context).scale(12) > 15;
+                if (constraints.maxWidth < 292 || largeText) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [title, const SizedBox(height: 4), picker],
+                  );
+                }
+                return Row(children: [
+                  title,
+                  const SizedBox(width: SuvarnaTheme.gutter),
+                  Expanded(child: picker),
+                ]);
+              }),
+              const SizedBox(height: SuvarnaTheme.gutter),
               _PriceLine(
-                  metal: metal, amount: selected.amount(purity), hero: true),
+                metal: metal,
+                amount: selected.amount(purity) * (gold ? quantity.grams : 1),
+                hero: true,
+                quantityControl: gold
+                    ? _QuantityControl(
+                        value: quantity, onChanged: onQuantityChanged)
+                    : null,
+              ),
+              if (gold && quantity == GoldQuoteQuantity.tola)
+                Text('1 tola = 11.6638 g', style: type.bodySmall),
               const SizedBox(height: SuvarnaTheme.small),
-              Text(selected.quote.source.label, style: type.labelLarge),
-              Text('Last checked ${_formatIst(selected.lastChecked)}',
-                  style: type.bodySmall),
+              Row(
+                children: [
+                  Flexible(
+                    child: Wrap(
+                      spacing: 12,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(selected.quote.source.label,
+                            style: type.labelLarge),
+                        Tooltip(
+                          message: _formatIst(selected.lastChecked),
+                          child: Text(_checkAge(selected.lastChecked, now),
+                              style: type.bodySmall),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Refresh',
+                    onPressed: refreshing ? null : onRefresh,
+                    icon: const Icon(Icons.refresh_rounded, size: 20),
+                    color: primary,
+                  ),
+                ],
+              ),
               Text(rateExclusions, style: type.bodySmall),
-              const SizedBox(height: SuvarnaTheme.small),
-              if (change != null)
-                Text(
-                  roundInrToPaise(change.abs()) == 0
-                      ? 'No change'
-                      : '${change < 0 ? '−' : '+'}₹${formatInr(change.abs())}/g since previous rate',
-                  style: type.labelLarge?.copyWith(color: primary),
-                ),
-              if (schedule.missedCheck(selected.lastChecked, DateTime.now()))
+              if (schedule.missedCheck(selected.lastChecked, now)) ...[
+                const SizedBox(height: SuvarnaTheme.small),
                 const _Pill(
-                  label: 'Stale · an expected check was missed',
+                  label: 'Stale rate. An expected check was missed.',
                   fill: SuvarnaTheme.noticeTint,
                   color: SuvarnaTheme.noticeInk,
                 ),
+              ],
+              const SizedBox(height: SuvarnaTheme.gutter),
+              if (change != null) ...[
+                _RateMovement(change: change),
+                const SizedBox(height: SuvarnaTheme.small),
+              ],
               if (historyRepository case final repository?)
                 HomeHistoryPreview(
                   repository: repository,
@@ -166,14 +237,6 @@ class RatesView extends StatelessWidget {
                   purity: purity,
                   lastChecked: selected.lastChecked,
                 ),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  onPressed: refreshing ? null : onRefresh,
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Refresh'),
-                ),
-              ),
             ],
           ),
         ),
@@ -238,6 +301,12 @@ class RatesView extends StatelessWidget {
             );
           },
         ),
+        if (onCalculator case final openCalculator?) ...[
+          const SizedBox(height: SuvarnaTheme.section),
+          Text('Quick tools', style: type.titleMedium),
+          const SizedBox(height: SuvarnaTheme.small),
+          ToolGrid(actions: ToolAction.quick(context, openCalculator)),
+        ],
         const SizedBox(height: SuvarnaTheme.margin),
         Container(
           decoration: SuvarnaTheme.panel(
@@ -286,15 +355,25 @@ class RatesView extends StatelessWidget {
 
 class _PriceLine extends StatelessWidget {
   const _PriceLine(
-      {required this.metal, required this.amount, this.hero = false});
+      {required this.metal,
+      required this.amount,
+      this.hero = false,
+      this.quantityControl});
 
   final Metal metal;
   final double amount;
   final bool hero;
+  final Widget? quantityControl;
 
   @override
   Widget build(BuildContext context) {
     final type = Theme.of(context).textTheme;
+    final String formatted;
+    try {
+      formatted = formatInr(amount);
+    } on ArgumentError {
+      return const Text('Quote total is outside the supported range.');
+    }
     final price = (hero ? type.displaySmall : type.titleLarge)!
         .copyWith(color: SuvarnaTheme.colors(metal).foreground);
     return Wrap(
@@ -309,46 +388,94 @@ class _PriceLine extends StatelessWidget {
                 style: TextStyle(
                     fontFamily: SuvarnaTheme.sans,
                     fontSize: price.fontSize! * .8)),
-            TextSpan(text: formatInr(amount)),
+            TextSpan(text: formatted),
           ],
         )),
-        Text(hero ? '/ gram' : '/ g',
-            style: type.bodySmall?.copyWith(color: SuvarnaTheme.muted)),
+        if (quantityControl case final control?)
+          control
+        else
+          Text(hero ? '/ gram' : '/ g',
+              style: type.bodySmall?.copyWith(color: SuvarnaTheme.muted)),
       ],
     );
   }
 }
 
-class _PurityPicker extends StatelessWidget {
-  const _PurityPicker({required this.purity, required this.onChanged});
+class _QuantityControl extends StatelessWidget {
+  const _QuantityControl({required this.value, required this.onChanged});
 
-  final GoldPurity purity;
-  final ValueChanged<GoldPurity> onChanged;
+  final GoldQuoteQuantity value;
+  final ValueChanged<GoldQuoteQuantity> onChanged;
 
   @override
   Widget build(BuildContext context) {
+    final type = Theme.of(context).textTheme.bodyMedium;
     return Wrap(
-      spacing: 2,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 4,
       children: [
-        for (final option in GoldPurity.values.reversed)
-          SuvarnaChoiceChip(
-            label: Text(option.label),
-            selected: purity == option,
-            onSelected: (_) => onChanged(option),
-            padding: EdgeInsets.zero,
-            labelPadding: const EdgeInsets.symmetric(horizontal: 6),
+        Text('for', style: type?.copyWith(color: SuvarnaTheme.muted)),
+        Semantics(
+          label: 'Gold quote quantity',
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<GoldQuoteQuantity>(
+              key: const ValueKey('gold-quote-quantity'),
+              value: value,
+              icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
+              iconEnabledColor: SuvarnaTheme.deepGold,
+              dropdownColor: SuvarnaTheme.paper,
+              style: type?.copyWith(
+                  color: SuvarnaTheme.deepGold, fontWeight: FontWeight.w800),
+              items: [
+                for (final option in GoldQuoteQuantity.values)
+                  DropdownMenuItem(value: option, child: Text(option.label)),
+              ],
+              onChanged: (option) {
+                if (option != null) onChanged(option);
+              },
+            ),
           ),
+        ),
       ],
+    );
+  }
+}
+
+class _RateMovement extends StatelessWidget {
+  const _RateMovement({required this.change});
+
+  final double change;
+
+  @override
+  Widget build(BuildContext context) {
+    if (roundInrToPaise(change.abs()) == 0) {
+      return const Text('No change',
+          style: TextStyle(color: SuvarnaTheme.muted));
+    }
+    final up = change > 0;
+    return _Pill(
+      label: '₹${formatInr(change.abs())}/g since previous rate',
+      fill: up ? SuvarnaTheme.rateUpSurface : SuvarnaTheme.rateDownSurface,
+      color: up ? SuvarnaTheme.rateUp : SuvarnaTheme.rateDown,
+      icon: up ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
+      iconLabel: up ? 'Up' : 'Down',
     );
   }
 }
 
 class _Pill extends StatelessWidget {
-  const _Pill({required this.label, required this.fill, required this.color});
+  const _Pill(
+      {required this.label,
+      required this.fill,
+      required this.color,
+      this.icon,
+      this.iconLabel});
 
   final String label;
   final Color fill;
   final Color color;
+  final IconData? icon;
+  final String? iconLabel;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
@@ -356,13 +483,35 @@ class _Pill extends StatelessWidget {
             BoxDecoration(color: fill, borderRadius: SuvarnaTheme.pillRadius),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          child: Text(label,
-              style: Theme.of(context)
-                  .textTheme
-                  .labelLarge
-                  ?.copyWith(color: color)),
+          child: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 4,
+            children: [
+              if (icon != null)
+                Icon(icon, size: 16, color: color, semanticLabel: iconLabel),
+              Text(label,
+                  style: Theme.of(context)
+                      .textTheme
+                      .labelLarge
+                      ?.copyWith(color: color)),
+            ],
+          ),
         ),
       );
+}
+
+String _checkAge(DateTime checked, DateTime now) {
+  final age = now.difference(checked);
+  if (age.inMinutes < 1) return 'Checked just now';
+  if (age.inMinutes < 60) {
+    final minutes = age.inMinutes;
+    return 'Checked $minutes ${minutes == 1 ? 'min' : 'mins'} ago';
+  }
+  if (age.inHours < 24) {
+    final hours = age.inHours;
+    return 'Checked ${hours == 1 ? 'an hour' : '$hours hours'} ago';
+  }
+  return 'Checked ${age.inDays == 1 ? 'yesterday' : '${age.inDays} days ago'}';
 }
 
 String _formatIst(DateTime date) {

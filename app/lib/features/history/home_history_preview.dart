@@ -44,50 +44,62 @@ class _HomeHistoryPreviewState extends State<HomeHistoryPreview> {
         builder: (context, snapshot) {
           final done = snapshot.connectionState == ConnectionState.done;
           final history = done ? snapshot.data : null;
-          final label = !done
-              ? 'Loading 1-week trend…'
-              : history == null
-                  ? 'Trend unavailable'
-                  : history.points.isEmpty
-                      ? 'No recorded prices this week'
-                      : history.coverage;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (history != null && history.points.isNotEmpty)
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: SuvarnaTheme.panel(
-                    color: SuvarnaTheme.ivory,
-                    radius: SuvarnaTheme.tileRadius,
-                    shadows: const [],
-                  ),
-                  child: HistoryPlot(
-                    history: history,
-                    purity: widget.purity,
-                    accent: Theme.of(context).colorScheme.primary,
-                    height: 48,
-                  ),
+          final hasPoints = history != null && history.points.isNotEmpty;
+          return Semantics(
+            button: true,
+            label: 'Open price history',
+            child: Material(
+              color: SuvarnaTheme.ivory,
+              borderRadius: SuvarnaTheme.tileRadius,
+              child: InkWell(
+                key: const ValueKey('home-history-graph'),
+                borderRadius: SuvarnaTheme.tileRadius,
+                onTap: () => HistoryScreen.open(
+                  context,
+                  metal: widget.metal,
+                  purity: widget.purity,
+                  repository: widget.repository,
+                  initialWeek: snapshot.hasError ? null : _week,
                 ),
-              Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                children: [
-                  Text(label, style: Theme.of(context).textTheme.bodySmall),
-                  TextButton.icon(
-                    icon: const Icon(Icons.show_chart, size: 18),
-                    label: const Text('Price history'),
-                    onPressed: () => HistoryScreen.open(
-                      context,
-                      metal: widget.metal,
-                      purity: widget.purity,
-                      repository: widget.repository,
-                      initialWeek: snapshot.hasError ? null : _week,
-                    ),
-                  ),
-                ],
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  child: hasPoints
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (history.isSpotPreview)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 6),
+                                child: Text('Spot history preview',
+                                    style:
+                                        Theme.of(context).textTheme.bodySmall),
+                              ),
+                            HistoryPlot(
+                              history: history,
+                              purity: widget.purity,
+                              accent: Theme.of(context).colorScheme.primary,
+                              height: 92,
+                              showDays: true,
+                            ),
+                          ],
+                        )
+                      : ConstrainedBox(
+                          constraints: const BoxConstraints(
+                              minHeight: 92, minWidth: double.infinity),
+                          child: Center(
+                              child: Text(
+                            !done
+                                ? 'Loading 1-week trend…'
+                                : history == null
+                                    ? 'Trend unavailable'
+                                    : 'No recorded prices this week',
+                            textAlign: TextAlign.center,
+                          )),
+                        ),
+                ),
               ),
-            ],
+            ),
           );
         },
       );

@@ -132,23 +132,24 @@ class _MarkupEditorState extends State<MarkupEditor> {
               Text('Reference rate ₹${formatInr(basis)}/g'
                   '${purity == null ? '' : ' for ${purity.label} gold'}'),
             const SizedBox(height: 12),
-            Wrap(spacing: 8, children: [
-              for (final type in MarkupType.values)
-                SuvarnaChoiceChip(
-                  label: Text(type == MarkupType.perGram ? '₹/g' : '%'),
-                  selected: _type == type,
-                  onSelected: _saving
-                      ? null
-                      : (_) {
-                          if (_type == type) return;
-                          setState(() {
-                            _type = type;
-                            _amount.clear();
-                            _error = null;
-                          });
-                        },
-                ),
-            ]),
+            SizedBox(
+              width: double.infinity,
+              child: SuvarnaSlider<MarkupType>(
+                label: 'Markup unit',
+                value: _type,
+                options: const {
+                  MarkupType.perGram: '₹/g',
+                  MarkupType.percent: '%'
+                },
+                onChanged: _saving
+                    ? null
+                    : (type) => setState(() {
+                          _type = type;
+                          _amount.clear();
+                          _error = null;
+                        }),
+              ),
+            ),
             const SizedBox(height: 12),
             TextField(
               controller: _amount,

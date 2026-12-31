@@ -9,6 +9,8 @@ import 'package:suvarna/data/home_rates.dart';
 import 'package:suvarna/data/markup_store.dart';
 import 'package:suvarna/domain/metal.dart';
 
+import 'package:suvarna/features/home/rates_home.dart';
+
 import 'home_rates_test.dart' show PageRepository, publishedRows;
 import 'price_history_test.dart' show HistoryFixture;
 
@@ -72,16 +74,15 @@ void main() {
         expect(tester.takeException(), isNull);
       }
 
-      expect(find.textContaining('Last checked'), findsOneWidget);
-      final selected = tester
-          .widgetList<ChoiceChip>(find.byType(ChoiceChip))
-          .firstWhere((chip) => chip.selected);
-      expect(selected.labelStyle?.color, SuvarnaTheme.paper);
+      expect(find.textContaining('Checked '), findsOneWidget);
+      final picker = tester.widget<SuvarnaSlider<GoldPurity>>(
+          find.byType(SuvarnaSlider<GoldPurity>));
+      expect(picker.value, GoldPurity.k22);
       final markup = find.text('Local jeweller markup');
       await tester.scrollUntilVisible(markup, 180,
           scrollable: find
               .descendant(
-                of: find.byType(IndexedStack),
+                of: find.byType(RatesHome),
                 matching: find.byType(Scrollable),
               )
               .first);
@@ -94,7 +95,7 @@ void main() {
       await tapVisible(find.text('Price calculator'));
       expect(find.widgetWithText(SuvarnaHeading, 'Calculator'), findsOneWidget);
       await tapVisible(find.text('Tools').last);
-      final platinum = find.widgetWithText(ListTile, 'Platinum rate history');
+      final platinum = find.text('Platinum rate history');
       await tester.scrollUntilVisible(platinum, 150,
           scrollable: find.byType(Scrollable).last);
       await tapVisible(platinum);
@@ -120,8 +121,8 @@ void main() {
     expect(find.text('Could not refresh prices.'), findsOneWidget);
     expect(
         find.textContaining('₹9,160.00', findRichText: true), findsOneWidget);
-    expect(find.textContaining('Last checked'), findsOneWidget);
+    expect(find.textContaining('Checked '), findsOneWidget);
     expect(find.textContaining('Stale'), findsOneWidget);
-    expect(find.text('Refresh'), findsOneWidget);
+    expect(find.byTooltip('Refresh'), findsOneWidget);
   });
 }

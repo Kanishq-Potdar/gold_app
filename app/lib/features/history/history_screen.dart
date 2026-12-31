@@ -74,29 +74,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   SuvarnaHeading('${metal.label} rate history'),
-                  Text(
-                      '${RateSource.forMetal(metal).label} rates in rupees per gram',
-                      style: const TextStyle(color: SuvarnaTheme.muted)),
                   const SizedBox(height: SuvarnaTheme.gutter),
-                  if (metal == Metal.gold)
-                    Wrap(spacing: 8, runSpacing: 4, children: [
-                      for (final purity in GoldPurity.values)
-                        SuvarnaChoiceChip(
-                          label: Text(purity.label),
-                          selected: _purity == purity,
-                          onSelected: (_) => setState(() => _purity = purity),
-                        ),
-                    ]),
-                  Wrap(spacing: 8, children: [
-                    for (final range in HistoryRange.values)
-                      SuvarnaChoiceChip(
-                        label: Text(range.label.toLowerCase()),
-                        selected: _range == range,
-                        onSelected: (_) {
-                          if (range != _range) _select(range);
-                        },
-                      ),
-                  ]),
+                  SuvarnaSlider<HistoryRange>(
+                    label: 'History range',
+                    value: _range,
+                    options: {
+                      for (final range in HistoryRange.values)
+                        range: range.label.toLowerCase()
+                    },
+                    onChanged: _select,
+                  ),
                   const SizedBox(height: SuvarnaTheme.gutter),
                   FutureBuilder<PriceHistory>(
                     future: _history,
@@ -118,7 +105,33 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           ],
                         );
                       }
-                      return _HistoryContent(history: history, purity: _purity);
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            history.isSpotPreview
+                                ? 'Spot history preview from Metals.dev in rupees per gram'
+                                : '${RateSource.forMetal(metal).label} rates in rupees per gram',
+                            style: const TextStyle(color: SuvarnaTheme.muted),
+                          ),
+                          const SizedBox(height: SuvarnaTheme.small),
+                          if (metal == Metal.gold &&
+                              !history.isSpotPreview) ...[
+                            SuvarnaSlider<GoldPurity>(
+                              label: 'Gold purity',
+                              value: _purity,
+                              options: {
+                                for (final grade in GoldPurity.values.reversed)
+                                  grade: grade.label
+                              },
+                              onChanged: (grade) =>
+                                  setState(() => _purity = grade),
+                            ),
+                            const SizedBox(height: SuvarnaTheme.small),
+                          ],
+                          _HistoryContent(history: history, purity: _purity),
+                        ],
+                      );
                     },
                   ),
                 ],

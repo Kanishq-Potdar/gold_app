@@ -35,13 +35,15 @@ HistoryObservation point(String stamp, double price) => HistoryObservation(
       ),
     );
 
-SupabaseHomeRates api(MockClient client) => SupabaseHomeRates(
+SupabaseHomeRates api(MockClient client, {bool preview = false}) =>
+    SupabaseHomeRates(
       projectUrl: 'https://pkxluqzhxtrjekyzvvir.supabase.co',
       publishableKey: 'sb_publishable_fixture',
       client: client,
       read: (_) async => null,
       write: (_, __) async {},
       now: () => clock,
+      enableSpotPreview: preview,
     );
 
 class HistoryFixture implements PriceHistoryRepository {
@@ -58,6 +60,46 @@ class HistoryFixture implements PriceHistoryRepository {
 }
 
 void main() {
+  test('tester history uses one labelled spot series when it has more dates',
+      () async {
+    final client = MockClient((request) async {
+      if (request.url.path.endsWith('/metal_price_history')) {
+        return http.Response(
+            jsonEncode([row('2026-12-24T11:45:00Z', 9990)]), 200);
+      }
+      expect(request.url.path, '/rest/v1/spot_history_preview');
+      expect(request.url.queryParameters['and'],
+          '(observed_on.gte.2026-12-22,observed_on.lte.2026-12-28)');
+      return http.Response(
+          jsonEncode([
+            {'observed_on': '2026-12-23', 'price_inr_per_gram': 10100},
+            {'observed_on': '2026-12-24', 'price_inr_per_gram': 10120},
+          ]),
+          200);
+    });
+    final history =
+        await api(client, preview: true).history(Metal.gold, HistoryRange.week);
+    expect(history.isSpotPreview, isTrue);
+    expect(history.points.map((point) => point.day.day), [23, 24]);
+    expect(history.points.map((point) => point.amount(GoldPurity.k22)),
+        [10100, 10120]);
+  });
+
+  test('a failed tester preview leaves the published history available',
+      () async {
+    final client = MockClient((request) async {
+      if (request.url.path.endsWith('/spot_history_preview')) {
+        return http.Response('[]', 404);
+      }
+      return http.Response(
+          jsonEncode([row('2026-12-24T11:45:00Z', 9990)]), 200);
+    });
+    final history =
+        await api(client, preview: true).history(Metal.gold, HistoryRange.week);
+    expect(history.isSpotPreview, isFalse);
+    expect(history.points.single.amount(GoldPurity.k22), closeTo(9160, 1e-9));
+  });
+
   test('uses IST date bounds and keeps only the latest recorded point per day',
       () async {
     final client = MockClient((request) async {
@@ -80,7 +122,7 @@ void main() {
     final history = await api(client).history(Metal.gold, HistoryRange.week);
     expect(history.coverage, '2 of 7 calendar days recorded');
     expect(history.points.map((p) => p.day.day), [24, 25]);
-    expect(history.points.map((p) => p.quote.inrPerGram), [9900, 9990]);
+    expect(history.points.map((p) => p.amount(GoldPurity.k24)), [9900, 9990]);
     expect(history.points.last.amount(GoldPurity.k22), closeTo(9160, 1e-9));
   });
 
@@ -146,6 +188,27 @@ void main() {
     expect(find.textContaining('High on'), findsNothing);
   });
 
+  testWidgets('gold spot preview labels the series and omits karat controls',
+      (tester) async {
+    final history = PriceHistory.spotPreview(
+      HistoryWindow(HistoryRange.week, clock),
+      [SpotPreviewObservation(DateTime.utc(2026, 12, 24), 10120)],
+    );
+    await tester.pumpWidget(MaterialApp(
+      home: HistoryScreen(
+        repository: HistoryFixture(),
+        metal: Metal.gold,
+        initialPurity: GoldPurity.k22,
+        initialWeek: Future.value(history),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Spot history preview from Metals.dev in rupees per gram'),
+        findsOneWidget);
+    expect(find.text('22K'), findsNothing);
+    expect(find.text('₹10,120.00'), findsWidgets);
+  });
+
   testWidgets(
       'Home opens the shared week plot and changing range loads real month data',
       (tester) async {
@@ -159,9 +222,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(HistoryPlot), findsOneWidget);
     expect(history.calls, [(Metal.gold, HistoryRange.week)]);
-    await tester.ensureVisible(find.text('Price history'));
+    await tester
+        .ensureVisible(find.byKey(const ValueKey('home-history-graph')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Price history'));
+    await tester.tap(find.byKey(const ValueKey('home-history-graph')));
     await tester.pumpAndSettle();
     expect(find.text('One recorded day. A trend needs at least two.'),
         findsOneWidget);

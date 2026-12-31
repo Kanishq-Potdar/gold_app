@@ -24,9 +24,13 @@ abstract final class SuvarnaTheme {
   static const ink = Color(0xFF1F1B16);
   static const deepGold = Color(0xFF7D5700);
   static const muted = Color(0xFF716C62);
-  static const sans = 'Manrope';
-  static const serif = 'Playfair Display';
+  static const sans = 'DM Sans';
+  static const serif = 'Lora';
   static const error = Color(0xFFBA1A1A);
+  static const rateUp = Color(0xFF176343);
+  static const rateUpSurface = Color(0xFFE5F4EB);
+  static const rateDown = Color(0xFFA92724);
+  static const rateDownSurface = Color(0xFFFBE9E6);
   static const noticeTint = Color(0xFFFFF0D2);
   static const noticeInk = Color(0xFF624100);
 
@@ -119,15 +123,6 @@ abstract final class SuvarnaTheme {
         onSecondaryContainer: primary,
         error: error,
       ),
-      chipTheme: ChipThemeData(
-        selectedColor: primary,
-        backgroundColor: inset,
-        checkmarkColor: paper,
-        shape: homeLayout
-            ? const StadiumBorder()
-            : RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        side: homeLayout ? const BorderSide(color: border) : BorderSide.none,
-      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: paper,
@@ -169,40 +164,6 @@ abstract final class SuvarnaTheme {
                   ? FontWeight.w800
                   : FontWeight.w500,
             )),
-      ),
-    );
-  }
-}
-
-class SuvarnaChoiceChip extends StatelessWidget {
-  const SuvarnaChoiceChip({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.onSelected,
-    this.padding,
-    this.labelPadding,
-  });
-
-  final Widget label;
-  final bool selected;
-  final ValueChanged<bool>? onSelected;
-  final EdgeInsetsGeometry? padding;
-  final EdgeInsetsGeometry? labelPadding;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return ChoiceChip(
-      label: label,
-      selected: selected,
-      onSelected: onSelected,
-      showCheckmark: false,
-      padding: padding,
-      labelPadding: labelPadding,
-      labelStyle: theme.textTheme.labelLarge?.copyWith(
-        color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
       ),
     );
   }

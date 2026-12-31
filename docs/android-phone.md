@@ -53,3 +53,9 @@ flutter run --release -d YOUR_ANDROID_DEVICE_ID --dart-define-from-file=.env.hom
 The permission list should include `android.permission.INTERNET` from the
 main manifest. The generated Android application ID and debug signing are
 for local testing. Production release signing is a separate setup.
+
+For the current tester APK, add `--dart-define=ENABLE_SPOT_HISTORY_PREVIEW=true`
+to the build command. The app can then show the clearly labelled daily spot
+series from Supabase when it has more observations than published history.
+The app’s live quote and previous-rate comparison use the published rate
+tables.

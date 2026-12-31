@@ -35,6 +35,7 @@ class _SuvarnaAppState extends State<SuvarnaApp> {
   Metal _metal = Metal.gold;
   GoldPurity _purity = GoldPurity.k22;
   int _tab = 0;
+  final _pages = PageController();
   HomeRates? _rates;
   final _markups = <Metal, JewellerMarkup?>{};
   bool _markupsLoaded = false;
@@ -43,6 +44,17 @@ class _SuvarnaAppState extends State<SuvarnaApp> {
   void initState() {
     super.initState();
     _loadMarkups();
+  }
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  void _goTo(int index) {
+    if (_tab == index) return;
+    _pages.jumpToPage(index);
   }
 
   Future<void> _loadMarkups() async {
@@ -123,28 +135,35 @@ class _SuvarnaAppState extends State<SuvarnaApp> {
               child: ConstrainedBox(
                 constraints:
                     const BoxConstraints(maxWidth: SuvarnaTheme.maxWidth),
-                child: IndexedStack(
-                  index: _tab,
+                child: PageView(
+                  controller: _pages,
+                  onPageChanged: (index) {
+                    FocusManager.instance.primaryFocus?.unfocus();
+                    setState(() => _tab = index);
+                  },
                   children: [
-                    Builder(
-                        builder: (context) => RatesHome(
-                              repository: widget.repository,
-                              metal: _metal,
-                              purity: _purity,
-                              onMetalChanged: (metal) =>
-                                  setState(() => _metal = metal),
-                              onPurityChanged: (purity) =>
-                                  setState(() => _purity = purity),
-                              onRatesChanged: (rates) =>
-                                  setState(() => _rates = rates),
-                              schedule: widget.schedule,
-                              markup: _markups[_metal],
-                              historyRepository: widget.historyRepository,
-                              onEditMarkup: _markupsLoaded
-                                  ? () => _editMarkup(context)
-                                  : null,
-                            )),
-                    PriceCalculator(
+                    _KeptTab(
+                        child: Builder(
+                            builder: (context) => RatesHome(
+                                  repository: widget.repository,
+                                  metal: _metal,
+                                  purity: _purity,
+                                  onMetalChanged: (metal) =>
+                                      setState(() => _metal = metal),
+                                  onPurityChanged: (purity) =>
+                                      setState(() => _purity = purity),
+                                  onRatesChanged: (rates) =>
+                                      setState(() => _rates = rates),
+                                  schedule: widget.schedule,
+                                  markup: _markups[_metal],
+                                  historyRepository: widget.historyRepository,
+                                  onCalculator: () => _goTo(1),
+                                  onEditMarkup: _markupsLoaded
+                                      ? () => _editMarkup(context)
+                                      : null,
+                                ))),
+                    _KeptTab(
+                        child: PriceCalculator(
                       rates: _rates,
                       metal: _metal,
                       purity: _purity,
@@ -155,17 +174,18 @@ class _SuvarnaAppState extends State<SuvarnaApp> {
                       onMetalChanged: (metal) => setState(() => _metal = metal),
                       onPurityChanged: (purity) =>
                           setState(() => _purity = purity),
-                    ),
-                    Builder(
-                        builder: (context) => ToolsScreen(
-                              onCalculator: () => setState(() => _tab = 1),
-                              onHistory: widget.historyRepository == null
-                                  ? null
-                                  : (metal) => HistoryScreen.open(context,
-                                      repository: widget.historyRepository!,
-                                      metal: metal,
-                                      purity: _purity),
-                            )),
+                    )),
+                    _KeptTab(
+                        child: Builder(
+                            builder: (context) => ToolsScreen(
+                                  onCalculator: () => _goTo(1),
+                                  onHistory: widget.historyRepository == null
+                                      ? null
+                                      : (metal) => HistoryScreen.open(context,
+                                          repository: widget.historyRepository!,
+                                          metal: metal,
+                                          purity: _purity),
+                                ))),
                   ],
                 ),
               ),
@@ -204,7 +224,7 @@ class _SuvarnaAppState extends State<SuvarnaApp> {
                                         ? SuvarnaTheme.deepGold
                                         : SuvarnaTheme.muted,
                                   ),
-                                  onPressed: () => setState(() => _tab = index),
+                                  onPressed: () => _goTo(index),
                                   child: Text(
                                     label,
                                     textAlign: TextAlign.center,
@@ -231,5 +251,26 @@ class _SuvarnaAppState extends State<SuvarnaApp> {
         ),
       ),
     );
+  }
+}
+
+class _KeptTab extends StatefulWidget {
+  const _KeptTab({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_KeptTab> createState() => _KeptTabState();
+}
+
+class _KeptTabState extends State<_KeptTab>
+    with AutomaticKeepAliveClientMixin<_KeptTab> {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }

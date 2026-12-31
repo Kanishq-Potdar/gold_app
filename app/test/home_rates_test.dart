@@ -13,6 +13,7 @@ import 'package:suvarna/domain/check_schedule.dart';
 import 'package:suvarna/domain/metal.dart';
 import 'package:suvarna/domain/pricing.dart';
 import 'package:suvarna/features/calculator/price_calculator.dart';
+import 'package:suvarna/features/home/rates_home.dart';
 
 const project = 'https://pkxluqzhxtrjekyzvvir.supabase.co';
 const key = 'sb_publishable_test_fixture';
@@ -199,7 +200,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('9,160.00', findRichText: true), findsOneWidget);
     expect(find.text('TODAY’S RATE'), findsOneWidget);
-    expect(find.text('Last checked 2026-12-23 · 12:15 IST'), findsOneWidget);
+    expect(find.byTooltip('2026-12-23 · 12:15 IST'), findsOneWidget);
     expect(find.text('excl. GST and making charges'), findsOneWidget);
   });
 
@@ -216,7 +217,10 @@ void main() {
         find.text('Offline or network unavailable. Showing last saved prices.'),
         findsOneWidget);
     expect(find.textContaining('Stale'), findsOneWidget);
-    await tester.ensureVisible(find.text('PLATINUM'));
+    final platinum = find.text('PLATINUM');
+    await tester.scrollUntilVisible(platinum, 150,
+        scrollable: find.descendant(
+            of: find.byType(RatesHome), matching: find.byType(Scrollable)));
     await tester.pumpAndSettle();
     await tester.tap(find.text('PLATINUM'));
     await tester.pumpAndSettle();
@@ -268,7 +272,9 @@ void main() {
     await tester.pump();
     repo.result.complete(HomeRates.decode(jsonEncode(publishedRows())));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Local jeweller markup'));
+    await tester.scrollUntilVisible(find.text('Local jeweller markup'), 150,
+        scrollable: find.descendant(
+            of: find.byType(RatesHome), matching: find.byType(Scrollable)));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Local jeweller markup'));
     await tester.pumpAndSettle();
@@ -276,7 +282,8 @@ void main() {
     await tester.tap(find.text('Save markup'));
     await tester.pumpAndSettle();
     expect(find.text('Enter a non-negative amount.'), findsOneWidget);
-    await tester.tap(find.widgetWithText(ChoiceChip, '%'));
+    await tester.tap(find.descendant(
+        of: find.byType(SuvarnaSlider<MarkupType>), matching: find.text('%')));
     await tester.pumpAndSettle();
     expect(
         tester
@@ -284,7 +291,9 @@ void main() {
             .controller!
             .text,
         isEmpty);
-    await tester.tap(find.widgetWithText(ChoiceChip, '₹/g'));
+    await tester.tap(find.descendant(
+        of: find.byType(SuvarnaSlider<MarkupType>),
+        matching: find.text('₹/g')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).hitTestable(), '40');
     await tester.tap(find.text('Save markup'));
@@ -334,7 +343,8 @@ void main() {
     expect(find.text('Enter a non-negative amount.'), findsOneWidget);
     expect(find.text('₹18,400.00'), findsNothing);
 
-    await tapVisible(find.widgetWithText(ChoiceChip, '%'));
+    await tapVisible(find.descendant(
+        of: find.byType(SuvarnaSlider<MarkupType>), matching: find.text('%')));
     await enter(making, '10');
     await tapVisible(find.widgetWithText(ExpansionTile, 'Markup and tax'));
     final gst = find.text('Include GST (3%)');

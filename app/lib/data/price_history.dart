@@ -44,25 +44,53 @@ class HistoryWindow {
       endDay.add(const Duration(days: 1)).subtract(CheckSchedule.istOffset);
 }
 
-class HistoryObservation {
+sealed class HistoryPoint {
+  const HistoryPoint();
+
+  DateTime get day;
+  double amount(GoldPurity purity);
+}
+
+class HistoryObservation extends HistoryPoint {
   const HistoryObservation(this.observedAt, this.quote);
 
   final DateTime observedAt;
   final MarketQuote quote;
 
+  @override
   DateTime get day => historyIstDay(observedAt);
 
+  @override
   double amount(GoldPurity purity) => quote
       .estimate(purity: quote.metal == Metal.gold ? purity : null)
       .referenceInrPerGram;
 }
 
+class SpotPreviewObservation extends HistoryPoint {
+  const SpotPreviewObservation(this.day, this.inrPerGram);
+
+  @override
+  final DateTime day;
+  final double inrPerGram;
+
+  // The provider's daily spot series has no karat-specific quotation.
+  @override
+  double amount(GoldPurity purity) => inrPerGram;
+}
+
 class PriceHistory {
   PriceHistory(this.window, Iterable<HistoryObservation> observations)
-      : points = List.unmodifiable(_daily(window, observations));
+      : points = List.unmodifiable(_daily(window, observations)),
+        isSpotPreview = false;
+
+  PriceHistory.spotPreview(
+      this.window, Iterable<SpotPreviewObservation> observations)
+      : points = List.unmodifiable(observations),
+        isSpotPreview = true;
 
   final HistoryWindow window;
-  final List<HistoryObservation> points;
+  final List<HistoryPoint> points;
+  final bool isSpotPreview;
 
   String get coverage =>
       '${points.length} of ${window.range.days} calendar days recorded';

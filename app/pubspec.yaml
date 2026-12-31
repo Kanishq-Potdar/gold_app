@@ -19,10 +19,14 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
+  assets:
+    - assets/fonts/dmsans-OFL.txt
+    - assets/fonts/lora-OFL.txt
+
   fonts:
-    - family: Manrope
+    - family: DM Sans
       fonts:
-        - asset: assets/fonts/Manrope.ttf
-    - family: Playfair Display
+        - asset: assets/fonts/DMSans.ttf
+    - family: Lora
       fonts:
-        - asset: assets/fonts/PlayfairDisplay.ttf
+        - asset: assets/fonts/Lora.ttf

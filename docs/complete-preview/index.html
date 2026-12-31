@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Suvarna app preview</title>
+  <style>
+    @font-face { font-family: Manrope; src: url("../../redundant/app/assets/fonts/Manrope.ttf"); font-weight: 200 800; }
+    @font-face { font-family: Playfair; src: url("../../redundant/app/assets/fonts/PlayfairDisplay.ttf"); font-weight: 400 900; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #faf7f0; color: #1f1b16; font: 16px/1.5 Manrope, sans-serif; }
+    main { max-width: 1180px; padding: 36px 24px 56px; margin: auto; }
+    h1 { margin: 0; color: #7d5700; font: 600 clamp(2rem, 5vw, 3rem)/1.2 Playfair, serif; }
+    h2 { border-bottom: 1px solid #e8e2d5; padding-bottom: 8px; margin: 38px 0 16px; font-size: 1.35rem; }
+    p { color: #716c62; margin: 12px 0; }
+    nav { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 20px; }
+    a { color: #7d5700; }
+    a:focus-visible { outline: 2px solid #7d5700; outline-offset: 4px; }
+    .screens { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: 20px; }
+    figure { margin: 0; }
+    figcaption { font-weight: 750; margin-bottom: 8px; }
+    img { display: block; width: 100%; height: auto; border: 1px solid #e8e2d5; border-radius: 10px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Suvarna app preview</h1>
+    <p>Phone-sized Flutter captures with fixture prices. Loan and exchange screens are layout previews.</p>
+    <nav aria-label="Screens">
+      <a href="#home">Home</a>
+      <a href="#calculator">Calculator</a>
+      <a href="#tools">Tools</a>
+      <a href="#loan">Gold loan EMI</a>
+      <a href="#states">Additional views</a>
+    </nav>
+    <section id="home">
+      <h2>Home</h2>
+      <div class="screens">
+          <figure><figcaption>Manrope and Playfair Display</figcaption><a href="current/home.png"><img src="current/home.png" loading="lazy" width="390" height="844" alt="Manrope and Playfair Display"></a></figure>
+          <figure><figcaption>DM Sans and Lora</figcaption><a href="dm-lora/home.png"><img src="dm-lora/home.png" loading="lazy" width="390" height="844" alt="DM Sans and Lora"></a></figure>
+          <figure><figcaption>Source Sans 3 and Instrument Serif</figcaption><a href="source-instrument/home.png"><img src="source-instrument/home.png" loading="lazy" width="390" height="844" alt="Source Sans 3 and Instrument Serif"></a></figure>
+      </div>
+    </section>
+    <section id="calculator">
+      <h2>Calculator</h2>
+      <div class="screens">
+          <figure><figcaption>Manrope and Playfair Display</figcaption><a href="current/calculator.png"><img src="current/calculator.png" loading="lazy" width="390" height="844" alt="Manrope and Playfair Display"></a></figure>
+          <figure><figcaption>DM Sans and Lora</figcaption><a href="dm-lora/calculator.png"><img src="dm-lora/calculator.png" loading="lazy" width="390" height="844" alt="DM Sans and Lora"></a></figure>
+          <figure><figcaption>Source Sans 3 and Instrument Serif</figcaption><a href="source-instrument/calculator.png"><img src="source-instrument/calculator.png" loading="lazy" width="390" height="844" alt="Source Sans 3 and Instrument Serif"></a></figure>
+      </div>
+    </section>
+    <section id="tools">
+      <h2>Tools</h2>
+      <div class="screens">
+          <figure><figcaption>Manrope and Playfair Display</figcaption><a href="current/tools.png"><img src="current/tools.png" loading="lazy" width="390" height="844" alt="Manrope and Playfair Display"></a></figure>
+          <figure><figcaption>DM Sans and Lora</figcaption><a href="dm-lora/tools.png"><img src="dm-lora/tools.png" loading="lazy" width="390" height="844" alt="DM Sans and Lora"></a></figure>
+          <figure><figcaption>Source Sans 3 and Instrument Serif</figcaption><a href="source-instrument/tools.png"><img src="source-instrument/tools.png" loading="lazy" width="390" height="844" alt="Source Sans 3 and Instrument Serif"></a></figure>
+      </div>
+    </section>
+    <section id="loan">
+      <h2>Gold loan EMI</h2>
+      <div class="screens">
+          <figure><figcaption>Manrope and Playfair Display</figcaption><a href="current/gold-loan.png"><img src="current/gold-loan.png" loading="lazy" width="390" height="844" alt="Manrope and Playfair Display"></a></figure>
+          <figure><figcaption>DM Sans and Lora</figcaption><a href="dm-lora/gold-loan.png"><img src="dm-lora/gold-loan.png" loading="lazy" width="390" height="844" alt="DM Sans and Lora"></a></figure>
+          <figure><figcaption>Source Sans 3 and Instrument Serif</figcaption><a href="source-instrument/gold-loan.png"><img src="source-instrument/gold-loan.png" loading="lazy" width="390" height="844" alt="Source Sans 3 and Instrument Serif"></a></figure>
+      </div>
+    </section>
+    <section id="states">
+      <h2>Additional views</h2>
+      <div class="screens">
+          <figure><figcaption>Home with a falling rate</figcaption><a href="current/home-down.png"><img src="current/home-down.png" loading="lazy" width="390" height="844" alt="Home with a falling rate"></a></figure>
+          <figure><figcaption>Quick tools on Home</figcaption><a href="current/quick-tools.png"><img src="current/quick-tools.png" loading="lazy" width="390" height="844" alt="Quick tools on Home"></a></figure>
+          <figure><figcaption>Gold loan EMI by weight</figcaption><a href="current/gold-weight.png"><img src="current/gold-weight.png" loading="lazy" width="390" height="844" alt="Gold loan EMI by weight"></a></figure>
+          <figure><figcaption>Old gold exchange</figcaption><a href="current/exchange.png"><img src="current/exchange.png" loading="lazy" width="390" height="844" alt="Old gold exchange"></a></figure>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

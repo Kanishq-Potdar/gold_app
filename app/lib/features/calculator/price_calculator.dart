@@ -157,59 +157,36 @@ class _PriceCalculatorState extends State<PriceCalculator> {
                 children: [
                   const SuvarnaHeading('Calculator'),
                   const SizedBox(height: SuvarnaTheme.gutter),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: SuvarnaTheme.inset,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(4),
-                      child: Wrap(
-                        alignment: WrapAlignment.spaceEvenly,
-                        children: [
-                          for (final toRupees in [true, false])
-                            SuvarnaChoiceChip(
-                              label:
-                                  Text(toRupees ? 'Find cost' : 'Find weight'),
-                              selected: _toRupees == toRupees,
-                              onSelected: (_) {
-                                if (_toRupees == toRupees) return;
-                                setState(() {
-                                  _toRupees = toRupees;
-                                  _input.clear();
-                                });
-                              },
-                            ),
-                        ],
-                      ),
-                    ),
+                  SuvarnaSlider<bool>(
+                    label: 'Calculation mode',
+                    value: _toRupees,
+                    options: const {true: 'Find cost', false: 'Find weight'},
+                    onChanged: (toRupees) => setState(() {
+                      _toRupees = toRupees;
+                      _input.clear();
+                    }),
                   ),
                   const SizedBox(height: SuvarnaTheme.small),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
-                      for (final metal in Metal.values)
-                        SuvarnaChoiceChip(
-                          label: Text(metal.label),
-                          selected: widget.metal == metal,
-                          onSelected: (_) => widget.onMetalChanged(metal),
-                        ),
-                    ],
+                  SuvarnaSlider<Metal>(
+                    label: 'Metal',
+                    value: widget.metal,
+                    options: {
+                      for (final metal in Metal.values) metal: metal.label
+                    },
+                    onChanged: widget.onMetalChanged,
                   ),
-                  if (widget.metal == Metal.gold)
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      children: [
-                        for (final purity in GoldPurity.values)
-                          SuvarnaChoiceChip(
-                            label: Text(purity.label),
-                            selected: widget.purity == purity,
-                            onSelected: (_) => widget.onPurityChanged(purity),
-                          ),
-                      ],
+                  if (widget.metal == Metal.gold) ...[
+                    const SizedBox(height: SuvarnaTheme.small),
+                    SuvarnaSlider<GoldPurity>(
+                      label: 'Gold purity',
+                      value: widget.purity,
+                      options: {
+                        for (final grade in GoldPurity.values.reversed)
+                          grade: grade.label
+                      },
+                      onChanged: widget.onPurityChanged,
                     ),
+                  ],
                   const SizedBox(height: SuvarnaTheme.small),
                   if (rate != null && basis != null)
                     Wrap(
@@ -270,21 +247,21 @@ class _PriceCalculatorState extends State<PriceCalculator> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Wrap(spacing: 8, children: [
-                          for (final unit in MarkupType.values)
-                            SuvarnaChoiceChip(
-                              label: Text(
-                                  unit == MarkupType.perGram ? '₹/g' : '%'),
-                              selected: _makingType == unit,
-                              onSelected: (_) {
-                                if (_makingType == unit) return;
-                                setState(() {
-                                  _makingType = unit;
-                                  _makingInput.clear();
-                                });
-                              },
-                            ),
-                        ]),
+                        SizedBox(
+                          width: double.infinity,
+                          child: SuvarnaSlider<MarkupType>(
+                            label: 'Making charge unit',
+                            value: _makingType,
+                            options: const {
+                              MarkupType.perGram: '₹/g',
+                              MarkupType.percent: '%',
+                            },
+                            onChanged: (unit) => setState(() {
+                              _makingType = unit;
+                              _makingInput.clear();
+                            }),
+                          ),
+                        ),
                         const SizedBox(height: 8),
                         TextField(
                           controller: _makingInput,
