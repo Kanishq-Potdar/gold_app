@@ -34,6 +34,7 @@ class SuvarnaApp extends StatefulWidget {
 class _SuvarnaAppState extends State<SuvarnaApp> {
   Metal _metal = Metal.gold;
   final _purities = <Metal, MetalPurity>{};
+  ThemeMode _themeMode = ThemeMode.system;
   int _tab = 0;
   final _pages = PageController();
   HomeRates? _rates;
@@ -107,7 +108,7 @@ class _SuvarnaAppState extends State<SuvarnaApp> {
       theme: SuvarnaTheme.forMetal(_metal, homeLayout: isHome),
       darkTheme: SuvarnaTheme.forMetal(_metal,
           homeLayout: isHome, brightness: Brightness.dark),
-      themeMode: ThemeMode.system,
+      themeMode: _themeMode,
       home: Builder(
         builder: (context) => Scaffold(
           appBar: isHome && Theme.of(context).brightness == Brightness.light
@@ -187,6 +188,9 @@ class _SuvarnaAppState extends State<SuvarnaApp> {
                         child: Builder(
                             builder: (context) => ToolsScreen(
                                   onCalculator: () => _goTo(1),
+                                  themeMode: _themeMode,
+                                  onThemeModeChanged: (mode) =>
+                                      setState(() => _themeMode = mode),
                                   onHistory: widget.historyRepository == null
                                       ? null
                                       : (metal) => HistoryScreen.open(context,

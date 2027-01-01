@@ -47,7 +47,9 @@ void main() {
     await tester.drag(tabs, const Offset(-650, 0));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(SuvarnaHeading, 'Tools'), findsOneWidget);
-    await tester.drag(tabs, const Offset(650, 0));
+    final page = tester.getRect(tabs);
+    await tester.dragFrom(
+        Offset(page.center.dx, page.top + 12), const Offset(650, 0));
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(weight).controller!.text, '2');
     await tester.drag(tabs, const Offset(650, 0));

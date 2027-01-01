@@ -25,6 +25,42 @@ double contrast(Color a, Color b) {
 }
 
 void main() {
+  testWidgets('Tools Appearance overrides the phone theme for this session',
+      (tester) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    final rates = HomeRates.decode(jsonEncode(publishedRows()));
+    final repository = PageRepository(rates)..result.complete(rates);
+    await tester.pumpWidget(SuvarnaApp(repository: repository));
+    await tester.pumpAndSettle();
+
+    final mode = find.byType(SuvarnaSlider<ThemeMode>);
+    await tester.tap(find.widgetWithText(TextButton, 'Tools'));
+    await tester.pumpAndSettle();
+    expect(
+        tester.widget<SuvarnaSlider<ThemeMode>>(mode).value, ThemeMode.system);
+
+    Future<void> choose(String label, Brightness brightness) async {
+      final choice = find.descendant(of: mode, matching: find.text(label));
+      await tester.ensureVisible(choice);
+      await tester.pumpAndSettle();
+      await tester.tap(choice);
+      await tester.pumpAndSettle();
+      expect(Theme.of(tester.element(mode)).brightness, brightness);
+    }
+
+    await choose('Dark', Brightness.dark);
+    await tester.tap(find.widgetWithText(TextButton, 'Home'));
+    await tester.pumpAndSettle();
+    expect(Theme.of(tester.element(find.byType(RatesHome))).brightness,
+        Brightness.dark);
+    await tester.tap(find.widgetWithText(TextButton, 'Tools'));
+    await tester.pumpAndSettle();
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    await choose('Light', Brightness.light);
+    await choose('System', Brightness.dark);
+  });
+
   test('metal roles and selected control labels meet 4.5:1 contrast', () {
     for (final metal in Metal.values) {
       final palette = SuvarnaTheme.colors(metal);
