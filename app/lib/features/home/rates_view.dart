@@ -11,15 +11,23 @@ import '../../domain/pricing.dart';
 import '../history/home_history_preview.dart';
 import '../tools/tool_grid.dart';
 
-enum GoldQuoteQuantity {
+enum QuoteQuantity {
   gram('1 g', 1),
   tenGrams('10 g', 10),
-  tola('1 tola', 11.6638);
+  tola('1 tola', 11.6638),
+  hundredGrams('100 g', 100),
+  kilogram('1 kg', 1000);
 
-  const GoldQuoteQuantity(this.label, this.grams);
+  const QuoteQuantity(this.label, this.grams);
 
   final String label;
   final double grams;
+
+  static List<QuoteQuantity> optionsFor(Metal metal) => switch (metal) {
+        Metal.gold => const [gram, tenGrams, tola],
+        Metal.silver => const [gram, tenGrams, hundredGrams, kilogram],
+        Metal.platinum => const [gram, tenGrams, hundredGrams],
+      };
 }
 
 class RatesView extends StatelessWidget {
@@ -57,8 +65,8 @@ class RatesView extends StatelessWidget {
   final PriceHistoryRepository? historyRepository;
   final int historyRefresh;
   final VoidCallback? onCalculator;
-  final GoldQuoteQuantity quantity;
-  final ValueChanged<GoldQuoteQuantity> onQuantityChanged;
+  final QuoteQuantity quantity;
+  final ValueChanged<QuoteQuantity> onQuantityChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -68,7 +76,6 @@ class RatesView extends StatelessWidget {
     final selected = rates[metal];
     final change = selected.change(purity);
     final now = DateTime.now();
-    final gold = metal == Metal.gold;
     final markupLabel = switch (markup?.type) {
       MarkupType.perGram => '+₹${formatInr(markup!.value)}/g',
       MarkupType.percent => '+${markup!.value}%',
@@ -185,14 +192,15 @@ class RatesView extends StatelessWidget {
               const SizedBox(height: SuvarnaTheme.gutter),
               _PriceLine(
                 metal: metal,
-                amount: selected.amount(purity) * (gold ? quantity.grams : 1),
+                amount: selected.amount(purity) * quantity.grams,
                 hero: true,
-                quantityControl: gold
-                    ? _QuantityControl(
-                        value: quantity, onChanged: onQuantityChanged)
-                    : null,
+                quantityControl: _QuantityControl(
+                  metal: metal,
+                  value: quantity,
+                  onChanged: onQuantityChanged,
+                ),
               ),
-              if (gold && quantity == GoldQuoteQuantity.tola)
+              if (quantity == QuoteQuantity.tola)
                 Text('1 tola = 11.6638 g', style: type.bodySmall),
               const SizedBox(height: SuvarnaTheme.small),
               Row(
@@ -409,10 +417,15 @@ class _PriceLine extends StatelessWidget {
 }
 
 class _QuantityControl extends StatelessWidget {
-  const _QuantityControl({required this.value, required this.onChanged});
+  const _QuantityControl({
+    required this.metal,
+    required this.value,
+    required this.onChanged,
+  });
 
-  final GoldQuoteQuantity value;
-  final ValueChanged<GoldQuoteQuantity> onChanged;
+  final Metal metal;
+  final QuoteQuantity value;
+  final ValueChanged<QuoteQuantity> onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -424,10 +437,10 @@ class _QuantityControl extends StatelessWidget {
       children: [
         Text('for', style: type?.copyWith(color: SuvarnaTheme.muted)),
         Semantics(
-          label: 'Gold quote quantity',
+          label: '${metal.label} quote quantity',
           child: DropdownButtonHideUnderline(
-            child: DropdownButton<GoldQuoteQuantity>(
-              key: const ValueKey('gold-quote-quantity'),
+            child: DropdownButton<QuoteQuantity>(
+              key: ValueKey('${metal.name}-quote-quantity'),
               value: value,
               icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
               iconEnabledColor: primary,
@@ -435,7 +448,7 @@ class _QuantityControl extends StatelessWidget {
               style:
                   type?.copyWith(color: primary, fontWeight: FontWeight.w800),
               items: [
-                for (final option in GoldQuoteQuantity.values)
+                for (final option in QuoteQuantity.optionsFor(metal))
                   DropdownMenuItem(value: option, child: Text(option.label)),
               ],
               onChanged: (option) {

@@ -56,6 +56,40 @@ void main() {
     expect(repository.refreshes, 1);
   });
 
+  testWidgets('silver and platinum quantities scale the active quote only',
+      (tester) async {
+    final rates = HomeRates.decode(jsonEncode(publishedRows()));
+    final repository = PageRepository(rates)..result.complete(rates);
+    await tester.pumpWidget(SuvarnaApp(repository: repository));
+    await tester.pumpAndSettle();
+
+    Future<void> checkQuote(Metal metal, String amount) async {
+      await tester.tap(find.text(metal.label.toUpperCase()));
+      await tester.pumpAndSettle();
+      expect(find.text(amount, findRichText: true), findsOneWidget);
+    }
+
+    Future<void> selectQuantity(Metal metal, String quantity) async {
+      await tester.tap(find.byKey(ValueKey('${metal.name}-quote-quantity')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(quantity).last);
+      await tester.pumpAndSettle();
+    }
+
+    await checkQuote(Metal.silver, '₹150.00');
+    await selectQuantity(Metal.silver, '1 kg');
+    expect(find.text('₹1,50,000.00', findRichText: true), findsOneWidget);
+
+    await checkQuote(Metal.platinum, '₹4,000.00');
+    await selectQuantity(Metal.platinum, '100 g');
+    expect(find.text('₹4,00,000.00', findRichText: true), findsOneWidget);
+
+    await checkQuote(Metal.silver, '₹1,50,000.00');
+    await checkQuote(Metal.gold, '₹9,160.00');
+    await checkQuote(Metal.platinum, '₹4,00,000.00');
+    expect(repository.refreshes, 1);
+  });
+
   for (final (previous, sign, color) in [
     (9890, '+', SuvarnaTheme.rateUp),
     (10090, '−', SuvarnaTheme.rateDown),

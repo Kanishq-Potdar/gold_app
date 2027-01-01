@@ -42,7 +42,7 @@ class RatesHome extends StatefulWidget {
 }
 
 class _RatesHomeState extends State<RatesHome> {
-  GoldQuoteQuantity _quantity = GoldQuoteQuantity.gram;
+  final _quantities = <Metal, QuoteQuantity>{};
   HomeRates? _rates;
   RatesFailure? _failure;
   bool _refreshing = true;
@@ -146,8 +146,9 @@ class _RatesHomeState extends State<RatesHome> {
       historyRepository: widget.historyRepository,
       historyRefresh: _historyRefresh,
       onCalculator: widget.onCalculator,
-      quantity: _quantity,
-      onQuantityChanged: (quantity) => setState(() => _quantity = quantity),
+      quantity: _quantities[widget.metal] ?? QuoteQuantity.gram,
+      onQuantityChanged: (quantity) =>
+          setState(() => _quantities[widget.metal] = quantity),
     );
   }
 }
