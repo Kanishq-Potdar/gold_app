@@ -14,7 +14,7 @@ class RatesHome extends StatefulWidget {
     super.key,
     required this.repository,
     required this.metal,
-    required this.purity,
+    required this.purityFor,
     required this.onMetalChanged,
     required this.onPurityChanged,
     required this.schedule,
@@ -27,9 +27,9 @@ class RatesHome extends StatefulWidget {
 
   final HomeRatesRepository repository;
   final Metal metal;
-  final GoldPurity purity;
+  final MetalPurity Function(Metal) purityFor;
   final ValueChanged<Metal> onMetalChanged;
-  final ValueChanged<GoldPurity> onPurityChanged;
+  final ValueChanged<MetalPurity> onPurityChanged;
   final CheckSchedule schedule;
   final JewellerMarkup? markup;
   final VoidCallback? onEditMarkup;
@@ -134,7 +134,7 @@ class _RatesHomeState extends State<RatesHome> {
     return RatesView(
       rates: rates,
       metal: widget.metal,
-      purity: widget.purity,
+      purityFor: widget.purityFor,
       onMetalChanged: widget.onMetalChanged,
       onPurityChanged: widget.onPurityChanged,
       onRefresh: _refresh,

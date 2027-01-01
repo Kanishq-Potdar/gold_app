@@ -16,7 +16,8 @@ enum ToolPreview {
   void open(BuildContext context) {
     Navigator.of(context).push<void>(MaterialPageRoute(
       builder: (context) => Theme(
-        data: SuvarnaTheme.forMetal(Metal.gold),
+        data: SuvarnaTheme.forMetal(Metal.gold,
+            brightness: Theme.of(context).brightness),
         child: ToolPreviewScreen(preview: this),
       ),
     ));
@@ -50,8 +51,9 @@ class _ToolPreviewScreenState extends State<ToolPreviewScreen> {
               children: [
                 SuvarnaHeading(widget.preview.title),
                 const SizedBox(height: 4),
-                const Text('Layout preview. No estimate is calculated.',
-                    style: TextStyle(color: SuvarnaTheme.muted)),
+                Text('Layout preview. No estimate is calculated.',
+                    style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant)),
                 const SizedBox(height: SuvarnaTheme.section),
                 if (isLoan) ...[
                   SuvarnaSlider<bool>(
@@ -110,7 +112,8 @@ class _PreviewField extends StatelessWidget {
         child: InputDecorator(
           decoration: InputDecoration(labelText: label),
           child: Text('— $unit',
-              style: const TextStyle(color: SuvarnaTheme.muted)),
+              style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant)),
         ),
       );
 }

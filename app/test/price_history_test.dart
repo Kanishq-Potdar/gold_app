@@ -24,14 +24,16 @@ Map<String, Object?> row(String stamp, double price) => {
       'price_inr_per_gram': price,
     };
 
-HistoryObservation point(String stamp, double price) => HistoryObservation(
+HistoryObservation point(String stamp, double price,
+        {Metal metal = Metal.gold}) =>
+    HistoryObservation(
       DateTime.parse(stamp),
       MarketQuote.fromInr(
-        metal: Metal.gold,
-        source: RateSource.ibja,
+        metal: metal,
+        source: RateSource.forMetal(metal),
         price: price,
         unit: PriceUnit.gram,
-        fineness: 999,
+        fineness: metal == Metal.platinum ? null : 999,
       ),
     );
 
@@ -52,14 +54,28 @@ class HistoryFixture implements PriceHistoryRepository {
   @override
   Future<PriceHistory> history(Metal metal, HistoryRange range) async {
     calls.add((metal, range));
+    final price = switch (metal) {
+      Metal.gold => 9990.0,
+      Metal.silver => 999.0,
+      Metal.platinum => 4000.0,
+    };
     return PriceHistory(HistoryWindow(range, clock), [
-      point('2026-12-24T11:45:00Z', 9990),
-      if (range == HistoryRange.month) point('2026-12-20T11:45:00Z', 9890),
+      point('2026-12-24T11:45:00Z', price, metal: metal),
+      if (range == HistoryRange.month)
+        point('2026-12-20T11:45:00Z', price - 100, metal: metal),
     ]);
   }
 }
 
 void main() {
+  test('tester spot history estimates silver and platinum grades separately',
+      () {
+    final point = SpotPreviewObservation(DateTime.utc(2026, 12, 24), 4000);
+    expect(point.amount(SilverPurity.sterling), closeTo(3700, 1e-9));
+    expect(point.amount(PlatinumPurity.pt950), closeTo(3800, 1e-9));
+    expect(point.amount(GoldPurity.k22), 4000);
+  });
+
   testWidgets('holding and sliding inspects a date while tapping opens history',
       (tester) async {
     final rates = HomeRates.decode(jsonEncode(publishedRows()));
@@ -254,6 +270,23 @@ void main() {
         findsOneWidget);
     expect(find.text('22K'), findsNothing);
     expect(find.text('₹10,120.00'), findsWidgets);
+  });
+
+  testWidgets('a falling history series shows a signed change', (tester) async {
+    final history = PriceHistory(HistoryWindow(HistoryRange.week, clock), [
+      point('2026-12-24T11:45:00Z', 9990),
+      point('2026-12-26T11:45:00Z', 9890),
+    ]);
+    await tester.pumpWidget(MaterialApp(
+      home: HistoryScreen(
+        repository: HistoryFixture(),
+        metal: Metal.gold,
+        initialPurity: GoldPurity.k24,
+        initialWeek: Future.value(history),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('−₹100.00'), findsOneWidget);
   });
 
   testWidgets(

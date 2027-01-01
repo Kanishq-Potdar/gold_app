@@ -18,7 +18,7 @@ class HistoryPlot extends StatelessWidget {
   });
 
   final PriceHistory history;
-  final GoldPurity purity;
+  final MetalPurity purity;
   final Color accent;
   final double height;
   final bool showScale;
@@ -105,7 +105,7 @@ class _HeldChart extends StatefulWidget {
   });
 
   final PriceHistory history;
-  final GoldPurity purity;
+  final MetalPurity purity;
   final Color accent;
   final Widget plot;
 

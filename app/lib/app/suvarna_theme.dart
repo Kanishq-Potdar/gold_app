@@ -7,7 +7,13 @@ import 'metal.dart';
 
 class MetalColors {
   const MetalColors(this.foreground, this.decoration, this.tint,
-      {required this.canvas, required this.track, required this.thumb});
+      {required this.canvas,
+      required this.track,
+      required this.thumb,
+      this.surface = SuvarnaTheme.paper,
+      this.control,
+      Color? outline})
+      : _outline = outline;
 
   final Color foreground;
   final Color decoration;
@@ -15,9 +21,25 @@ class MetalColors {
   final Color canvas;
   final Color track;
   final Color thumb;
+  final Color surface;
+  final Color? control;
+  final Color? _outline;
 
   Color get outline =>
+      _outline ??
       Color.alphaBlend(decoration.withAlpha(100), SuvarnaTheme.border);
+}
+
+class RateStatusColors {
+  const RateStatusColors(this.gain, this.gainSurface, this.loss,
+      this.lossSurface, this.notice, this.noticeSurface);
+
+  final Color gain;
+  final Color gainSurface;
+  final Color loss;
+  final Color lossSurface;
+  final Color notice;
+  final Color noticeSurface;
 }
 
 abstract final class SuvarnaTheme {
@@ -55,7 +77,51 @@ abstract final class SuvarnaTheme {
         thumb: Color(0xFFD3E0F5)),
   };
 
-  static MetalColors colors(Metal metal) => _metalColors[metal]!;
+  static const _darkMetalColors = {
+    Metal.gold: MetalColors(
+        Color(0xFFF0C675), Color(0xFF9C793E), Color(0xFF2B2520),
+        canvas: Color(0xFF141311),
+        surface: Color(0xFF201E1B),
+        track: Color(0xFF33302B),
+        thumb: Color(0xFF473720),
+        outline: Color(0xFF514841),
+        control: Color(0xFF84796B)),
+    Metal.silver: MetalColors(
+        Color(0xFFCCD8E6), Color(0xFF768597), Color(0xFF222A33),
+        canvas: Color(0xFF13161A),
+        surface: Color(0xFF1D2228),
+        track: Color(0xFF282F38),
+        thumb: Color(0xFF3B4552),
+        outline: Color(0xFF414D5A),
+        control: Color(0xFF758292)),
+    Metal.platinum: MetalColors(
+        Color(0xFFABC4FF), Color(0xFF758CB8), Color(0xFF222B40),
+        canvas: Color(0xFF121622),
+        surface: Color(0xFF1B2232),
+        track: Color(0xFF28334A),
+        thumb: Color(0xFF35476B),
+        outline: Color(0xFF3D4B65),
+        control: Color(0xFF7384A4)),
+  };
+
+  static MetalColors colors(Metal metal,
+          {Brightness brightness = Brightness.light}) =>
+      (brightness == Brightness.dark ? _darkMetalColors : _metalColors)[metal]!;
+
+  static MetalColors metalOf(BuildContext context, Metal metal) =>
+      colors(metal, brightness: Theme.of(context).brightness);
+
+  static RateStatusColors statusOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+          ? const RateStatusColors(
+              Color(0xFF83D5AD),
+              Color(0xFF21392E),
+              Color(0xFFFFA4A3),
+              Color(0xFF452C2D),
+              Color(0xFFF7D997),
+              Color(0xFF392F1E))
+          : const RateStatusColors(rateUp, rateUpSurface, rateDown,
+              rateDownSurface, noticeInk, noticeTint);
 
   static const small = 8.0;
   static const gutter = 12.0;
@@ -88,9 +154,18 @@ abstract final class SuvarnaTheme {
         boxShadow: shadows,
       );
 
-  static ThemeData forMetal(Metal metal, {bool homeLayout = false}) {
-    final palette = colors(metal);
+  static ThemeData forMetal(Metal metal,
+      {bool homeLayout = false, Brightness brightness = Brightness.light}) {
+    final palette = colors(metal, brightness: brightness);
     final primary = palette.foreground;
+    final isDark = brightness == Brightness.dark;
+    final body = isDark ? const Color(0xFFF5F1E9) : ink;
+    final secondaryText = isDark
+        ? const Color(0xFFC2BBB0)
+        : metal == Metal.gold
+            ? muted
+            : const Color(0xFF545D6C);
+    final outline = isDark ? palette.outline : border;
     const textTheme = TextTheme(
       displaySmall: TextStyle(
           fontFamily: sans,
@@ -123,31 +198,40 @@ abstract final class SuvarnaTheme {
     );
     return ThemeData(
       fontFamily: sans,
-      colorScheme: ColorScheme.fromSeed(seedColor: primary).copyWith(
+      colorScheme:
+          ColorScheme.fromSeed(seedColor: primary, brightness: brightness)
+              .copyWith(
         primary: primary,
-        onPrimary: paper,
-        surface: paper,
-        onSurface: ink,
-        onSurfaceVariant: metal == Metal.gold ? muted : const Color(0xFF545D6C),
-        outlineVariant: border,
+        onPrimary: isDark ? palette.canvas : paper,
+        surface: palette.surface,
+        onSurface: body,
+        onSurfaceVariant: secondaryText,
+        outline: palette.control,
+        outlineVariant: outline,
         surfaceContainer: palette.track,
         secondaryContainer: palette.thumb,
         onSecondaryContainer: primary,
-        error: error,
+        error: isDark ? const Color(0xFFFFA4A3) : error,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: paper,
+        fillColor: palette.surface,
         border: OutlineInputBorder(borderRadius: tileRadius),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: palette.surface,
+        modalBackgroundColor: palette.surface,
+        surfaceTintColor: Colors.transparent,
       ),
       textTheme: (homeLayout
               ? textTheme.copyWith(
                   bodyMedium: const TextStyle(fontSize: 13, height: 18 / 13))
               : textTheme)
-          .apply(bodyColor: ink, displayColor: ink),
+          .apply(bodyColor: body, displayColor: body),
       scaffoldBackgroundColor: palette.canvas,
       appBarTheme: AppBarTheme(
-        systemOverlayStyle: SystemUiOverlayStyle.dark,
+        systemOverlayStyle:
+            isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         centerTitle: true,
@@ -165,12 +249,16 @@ abstract final class SuvarnaTheme {
         height: 68,
         iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
               size: 21,
-              color: states.contains(WidgetState.selected) ? primary : muted,
+              color: states.contains(WidgetState.selected)
+                  ? primary
+                  : secondaryText,
             )),
         labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
               fontFamily: sans,
               fontSize: 11,
-              color: states.contains(WidgetState.selected) ? primary : muted,
+              color: states.contains(WidgetState.selected)
+                  ? primary
+                  : secondaryText,
               fontWeight: states.contains(WidgetState.selected)
                   ? FontWeight.w800
                   : FontWeight.w500,

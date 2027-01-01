@@ -80,15 +80,76 @@ void main() {
     await selectQuantity(Metal.silver, '1 kg');
     expect(find.text('₹1,50,000.00', findRichText: true), findsOneWidget);
 
-    await checkQuote(Metal.platinum, '₹4,000.00');
+    await checkQuote(Metal.platinum, '₹3,996.00');
     await selectQuantity(Metal.platinum, '100 g');
-    expect(find.text('₹4,00,000.00', findRichText: true), findsOneWidget);
+    expect(find.text('₹3,99,600.00', findRichText: true), findsOneWidget);
 
     await checkQuote(Metal.silver, '₹1,50,000.00');
     await checkQuote(Metal.gold, '₹9,160.00');
-    await checkQuote(Metal.platinum, '₹4,00,000.00');
+    await checkQuote(Metal.platinum, '₹3,99,600.00');
     expect(repository.refreshes, 1);
   });
+
+  for (final (
+        metal,
+        grade,
+        lowerGrade,
+        homePrice,
+        cost,
+        historyPrice,
+        newHomePrice
+      ) in [
+    (Metal.silver, '925', '800', '₹138.89', '₹277.78', '₹925.00', '₹120.12'),
+    (
+      Metal.platinum,
+      'Pt950',
+      'Pt850',
+      '₹3,800.00',
+      '₹7,600.00',
+      '₹3,800.00',
+      '₹3,400.00'
+    ),
+  ]) {
+    testWidgets(
+        '${metal.label} purity is shared by Home, Calculator and History',
+        (tester) async {
+      final rates = HomeRates.decode(jsonEncode(publishedRows()));
+      final repository = PageRepository(rates)..result.complete(rates);
+      await tester.pumpWidget(SuvarnaApp(
+          repository: repository, historyRepository: HistoryFixture()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(metal.label.toUpperCase()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(grade));
+      await tester.pumpAndSettle();
+      expect(find.text(homePrice, findRichText: true), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(TextButton, 'Calculator'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+          find.widgetWithText(TextField, 'Net metal weight'), '2');
+      await tester.pumpAndSettle();
+      expect(
+          tester
+              .widget<Text>(find.byKey(const ValueKey('calculator-result')))
+              .data,
+          cost);
+
+      await tester.tap(find.widgetWithText(TextButton, 'Home'));
+      await tester.pumpAndSettle();
+      final graph = find.byKey(const ValueKey('home-history-graph'));
+      await tester.ensureVisible(graph);
+      await tester.tap(graph);
+      await tester.pumpAndSettle();
+      expect(find.text(historyPrice), findsWidgets);
+      await tester.tap(find.text(lowerGrade));
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text(newHomePrice, findRichText: true), findsOneWidget);
+    });
+  }
 
   for (final (previous, sign, color) in [
     (9890, '+', SuvarnaTheme.rateUp),

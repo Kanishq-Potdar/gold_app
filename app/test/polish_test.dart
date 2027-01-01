@@ -1,13 +1,18 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:suvarna/app/metal_purity_bar.dart';
 import 'package:suvarna/app/suvarna_app.dart';
 import 'package:suvarna/app/suvarna_layout.dart';
 import 'package:suvarna/app/suvarna_theme.dart';
 import 'package:suvarna/data/home_rates.dart';
 import 'package:suvarna/data/markup_store.dart';
 import 'package:suvarna/domain/metal.dart';
+import 'package:suvarna/features/calculator/price_calculator.dart';
+import 'package:suvarna/features/history/history_screen.dart';
+import 'package:suvarna/features/markup/markup_editor.dart';
 
 import 'package:suvarna/features/home/rates_home.dart';
 
@@ -44,6 +49,136 @@ void main() {
     }
     expect(contrast(SuvarnaTheme.noticeInk, SuvarnaTheme.noticeTint),
         greaterThanOrEqualTo(4.5));
+  });
+
+  test('dark palette matches the approved accents and keeps text readable', () {
+    for (final (metal, accent) in [
+      (Metal.gold, const Color(0xFFF0C675)),
+      (Metal.silver, const Color(0xFFCCD8E6)),
+      (Metal.platinum, const Color(0xFFABC4FF)),
+    ]) {
+      final theme = SuvarnaTheme.forMetal(metal, brightness: Brightness.dark);
+      final palette = SuvarnaTheme.colors(metal, brightness: Brightness.dark);
+      final colors = theme.colorScheme;
+      expect(colors.primary, accent);
+      expect(theme.appBarTheme.systemOverlayStyle, SystemUiOverlayStyle.light);
+      for (final (foreground, background) in [
+        (colors.onSurface, palette.canvas),
+        (colors.onSurfaceVariant, palette.surface),
+        (colors.onSurfaceVariant, palette.track),
+        (colors.primary, palette.surface),
+        (colors.onSecondaryContainer, palette.thumb),
+      ]) {
+        expect(contrast(foreground, background), greaterThanOrEqualTo(4.5));
+      }
+      expect(
+          contrast(colors.outline, palette.surface), greaterThanOrEqualTo(3));
+    }
+  });
+
+  testWidgets('system dark mode follows the metal through each route',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 800);
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    final rates = HomeRates.decode(jsonEncode(publishedRows()));
+    final repo = PageRepository(rates)..result.complete(rates);
+    await tester.pumpWidget(SuvarnaApp(
+      repository: repo,
+      historyRepository: HistoryFixture(),
+      markupStore:
+          MarkupStore((_) async => null, (_, __) async {}, (_) async {}),
+    ));
+    await tester.pumpAndSettle();
+
+    ThemeData themeOf(Finder target) => Theme.of(tester.element(target));
+    Future<void> tap(Finder target) async {
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+
+    expect(themeOf(find.byType(RatesHome)).brightness, Brightness.dark);
+    for (final (metal, grade) in [
+      (Metal.silver, '925'),
+      (Metal.platinum, 'Pt950')
+    ]) {
+      await tap(find.text(metal.label.toUpperCase()));
+      final palette = SuvarnaTheme.colors(metal, brightness: Brightness.dark);
+      final home = find.byType(RatesHome);
+      expect(themeOf(home).colorScheme.primary, palette.foreground);
+      final bar =
+          find.descendant(of: home, matching: find.byType(MetalPurityBar));
+      final title = find.descendant(of: home, matching: find.text(metal.label));
+      expect(
+          tester.getTopLeft(bar).dx, greaterThan(tester.getTopRight(title).dx));
+      await tap(find.descendant(of: bar, matching: find.text(grade)));
+      expect(tester.getCenter(find.byTooltip('Refresh')).dx,
+          greaterThan(tester.getCenter(find.textContaining('Checked ')).dx));
+    }
+
+    await tap(find.byKey(const ValueKey('home-history-graph')));
+    final historyTheme = themeOf(find.byType(HistoryScreen));
+    expect(historyTheme.colorScheme.primary, const Color(0xFFABC4FF));
+    expect(historyTheme.brightness, Brightness.dark);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    final markup = find.text('Local jeweller markup');
+    await tester.scrollUntilVisible(markup, 170,
+        scrollable: find
+            .descendant(
+                of: find.byType(RatesHome), matching: find.byType(Scrollable))
+            .first);
+    await tap(markup);
+    expect(themeOf(find.byType(MarkupEditor)).colorScheme.surface,
+        const Color(0xFF1B2232));
+    await tap(find.byTooltip('Close markup'));
+    await tap(find.widgetWithText(TextButton, 'Calculator'));
+    expect(themeOf(find.byType(PriceCalculator)).brightness, Brightness.dark);
+
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    await tester.pumpAndSettle();
+    expect(themeOf(find.byType(PriceCalculator)).brightness, Brightness.light);
+  });
+
+  testWidgets('silver and platinum bars fit a narrow layout at 2× text',
+      (tester) async {
+    for (final metal in [Metal.silver, Metal.platinum]) {
+      var selection = metal.defaultPurity;
+      await tester.pumpWidget(MaterialApp(
+        theme: SuvarnaTheme.forMetal(metal),
+        home: MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 238,
+                child: StatefulBuilder(
+                  builder: (context, setState) => MetalPurityBar(
+                    value: selection,
+                    onChanged: (grade) => setState(() => selection = grade),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      final MetalPurity lower =
+          metal == Metal.silver ? SilverPurity.s800 : PlatinumPurity.pt850;
+      expect(find.text(selection.label).hitTestable(), findsOneWidget);
+      await tester.tap(find.text(lower.label).hitTestable());
+      await tester.pumpAndSettle();
+      expect(selection, lower);
+      expect(tester.takeException(), isNull);
+    }
   });
 
   for (final (size, scale) in [

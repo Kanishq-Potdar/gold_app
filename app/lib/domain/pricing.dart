@@ -39,6 +39,17 @@ enum RateSource {
 
 const rateExclusions = 'excl. GST and making charges';
 
+// Pure-metal-equivalent estimate basis when spot has no published fineness.
+const defaultSpotEstimateFineness = 1000;
+
+String purityEstimateBasis(int fineness) =>
+    'Spot purity unspecified. Grade estimates use a $fineness/1000 basis.';
+
+double purityAdjustedAmount(
+        double rate, MetalPurity grade, int referenceFineness) =>
+    _positive(
+        rate * (grade.fineness / referenceFineness), 'purity-adjusted rate');
+
 /// A quote normalized to INR/g. Fineness describes the original quote basis.
 class MarketQuote {
   MarketQuote.fromInr({
@@ -47,6 +58,7 @@ class MarketQuote {
     required double price,
     required PriceUnit unit,
     required this.fineness,
+    this.spotEstimateFineness = defaultSpotEstimateFineness,
   }) : inrPerGram = _positive(
           _positive(price, 'price') /
               (unit == PriceUnit.troyOunce ? gramsPerTroyOunce : 1.0),
@@ -61,25 +73,27 @@ class MarketQuote {
       throw ArgumentError.value(fineness, 'fineness',
           'Expected quote fineness in parts per thousand');
     }
+    if (spotEstimateFineness <= 0 || spotEstimateFineness > 1000) {
+      throw ArgumentError.value(spotEstimateFineness, 'spotEstimateFineness');
+    }
   }
 
   final Metal metal;
   final RateSource source;
   final int? fineness;
+  final int spotEstimateFineness;
   final double inrPerGram;
 
-  PriceEstimate estimate({GoldPurity? purity, JewellerMarkup? markup}) {
-    if (metal != Metal.gold && purity != null) {
+  PriceEstimate estimate({MetalPurity? purity, JewellerMarkup? markup}) {
+    final grade = purity ?? (metal == Metal.gold ? metal.defaultPurity : null);
+    if (grade != null && grade.metal != metal) {
       throw ArgumentError.value(
-          purity, 'purity', 'Only gold has karat options');
+          grade, 'purity', 'Grade must match the quote metal');
     }
-    final goldPurity = purity ?? GoldPurity.k22;
-    final reference = _positive(
-      metal == Metal.gold
-          ? inrPerGram * (goldPurity.fineness / fineness!)
-          : inrPerGram,
-      'purity-adjusted rate',
-    );
+    final reference = grade == null
+        ? inrPerGram
+        : purityAdjustedAmount(
+            inrPerGram, grade, fineness ?? spotEstimateFineness);
     final adjusted = switch (markup?.type) {
       null => reference,
       MarkupType.perGram => reference + markup!.value,
@@ -88,7 +102,7 @@ class MarketQuote {
     return PriceEstimate._(reference, _positive(adjusted, 'rate with markup'));
   }
 
-  double changeSince(MarketQuote previous, {GoldPurity? purity}) {
+  double changeSince(MarketQuote previous, {MetalPurity? purity}) {
     if (previous.metal != metal ||
         previous.source != source ||
         (metal != Metal.gold && previous.fineness != fineness)) {

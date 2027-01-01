@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/metal.dart';
+import '../../app/metal_purity_bar.dart';
 import '../../app/suvarna_layout.dart';
 import '../../app/suvarna_theme.dart';
 import '../../core/decimal_input.dart';
@@ -24,11 +25,11 @@ class PriceCalculator extends StatefulWidget {
 
   final HomeRates? rates;
   final Metal metal;
-  final GoldPurity purity;
+  final MetalPurity purity;
   final JewellerMarkup? markup;
   final CheckSchedule schedule;
   final ValueChanged<Metal> onMetalChanged;
-  final ValueChanged<GoldPurity> onPurityChanged;
+  final ValueChanged<MetalPurity> onPurityChanged;
   final bool keyboardVisible;
 
   @override
@@ -53,8 +54,9 @@ class _PriceCalculatorState extends State<PriceCalculator> {
   @override
   Widget build(BuildContext context) {
     final rate = widget.rates?[widget.metal];
-    final type = Theme.of(context).textTheme;
-    final palette = SuvarnaTheme.colors(widget.metal);
+    final theme = Theme.of(context);
+    final type = theme.textTheme;
+    final muted = theme.colorScheme.onSurfaceVariant;
     final input = parseDecimalInput(_input.text, money: !_toRupees);
     final making = parseDecimalInput(_makingInput.text,
         money: _makingType == MarkupType.perGram);
@@ -80,7 +82,7 @@ class _PriceCalculatorState extends State<PriceCalculator> {
     if (rate != null) {
       try {
         final estimate = rate.quote.estimate(
-          purity: widget.metal == Metal.gold ? widget.purity : null,
+          purity: widget.purity,
           markup: _useMarkup ? widget.markup : null,
         );
         basis = '${_rupees(estimate.referenceInrPerGram)}/g';
@@ -115,9 +117,7 @@ class _PriceCalculatorState extends State<PriceCalculator> {
       _includeGst ? 'Includes GST' : 'Excludes GST',
       if (making == null || making == 0) 'Excludes making charges',
     ].join('. ');
-    final selection = widget.metal == Metal.gold
-        ? '${widget.purity.label} gold'
-        : widget.metal.label;
+    final selection = widget.purity.description;
 
     Widget summary({required bool compact}) => Semantics(
           container: true,
@@ -128,12 +128,12 @@ class _PriceCalculatorState extends State<PriceCalculator> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(_toRupees ? 'Estimated cost' : 'Estimated weight',
-                    style: const TextStyle(color: SuvarnaTheme.muted)),
+                    style: TextStyle(color: muted)),
                 Text(result ?? '—',
                     key: const ValueKey('calculator-result'),
                     style: (compact ? type.titleLarge : type.displaySmall)
                         ?.copyWith(
-                            color: palette.foreground,
+                            color: theme.colorScheme.primary,
                             fontFeatures: SuvarnaTheme.figures)),
                 if (!compact)
                   Text(calculationError ??
@@ -175,18 +175,11 @@ class _PriceCalculatorState extends State<PriceCalculator> {
                     },
                     onChanged: widget.onMetalChanged,
                   ),
-                  if (widget.metal == Metal.gold) ...[
-                    const SizedBox(height: SuvarnaTheme.small),
-                    SuvarnaSlider<GoldPurity>(
-                      label: 'Gold purity',
-                      value: widget.purity,
-                      options: {
-                        for (final grade in GoldPurity.values.reversed)
-                          grade: grade.label
-                      },
-                      onChanged: widget.onPurityChanged,
-                    ),
-                  ],
+                  const SizedBox(height: SuvarnaTheme.small),
+                  MetalPurityBar(
+                    value: widget.purity,
+                    onChanged: widget.onPurityChanged,
+                  ),
                   const SizedBox(height: SuvarnaTheme.small),
                   if (rate != null && basis != null)
                     Wrap(
@@ -201,23 +194,25 @@ class _PriceCalculatorState extends State<PriceCalculator> {
                             style: type.titleSmall
                                 ?.copyWith(fontFeatures: SuvarnaTheme.figures)),
                         Text(
-                          switch (widget.metal) {
-                            Metal.gold when widget.purity != GoldPurity.k24 =>
-                              'Based on IBJA ${rate.quote.fineness}',
-                            Metal.gold ||
-                            Metal.silver =>
-                              'IBJA ${rate.quote.fineness} fine',
-                            Metal.platinum => 'Spot rate, purity unspecified',
+                          switch (rate.quote.fineness) {
+                            null => purityEstimateBasis(
+                                rate.quote.spotEstimateFineness),
+                            final fineness
+                                when widget.purity.fineness != fineness =>
+                              'Based on ${rate.quote.source.label} $fineness',
+                            final fineness =>
+                              '${rate.quote.source.label} $fineness fine',
                           },
-                          style: const TextStyle(color: SuvarnaTheme.muted),
+                          style: TextStyle(color: muted),
                         ),
                       ],
                     ),
                   if (rate != null &&
                       widget.schedule
                           .missedCheck(rate.lastChecked, DateTime.now()))
-                    const Text('Stale rate. An expected check was missed.',
-                        style: TextStyle(color: SuvarnaTheme.noticeInk)),
+                    Text('Stale rate. An expected check was missed.',
+                        style: TextStyle(
+                            color: SuvarnaTheme.statusOf(context).notice)),
                   const Divider(height: 24),
                   TextField(
                     controller: _input,

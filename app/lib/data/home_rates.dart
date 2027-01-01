@@ -22,18 +22,16 @@ class HomeRate {
   final DateTime lastChecked;
   final MarketQuote? previous;
 
-  double amount(GoldPurity purity) => quote
-      .estimate(purity: quote.metal == Metal.gold ? purity : null)
-      .referenceInrPerGram;
+  double amount(MetalPurity purity) =>
+      quote.estimate(purity: purity).referenceInrPerGram;
 
-  double? change(GoldPurity purity) {
+  double? change(MetalPurity purity) {
     final prior = previous;
     if (prior == null ||
         (quote.metal != Metal.gold && quote.fineness != prior.fineness)) {
       return null;
     }
-    return quote.changeSince(prior,
-        purity: quote.metal == Metal.gold ? purity : null);
+    return quote.changeSince(prior, purity: purity);
   }
 }
 
@@ -301,7 +299,8 @@ class SupabaseHomeRates implements HomeRatesRepository, PriceHistoryRepository {
           );
           final observation = HistoryObservation(
               HomeRates._timestamp(row['observed_at']), quote);
-          roundInrToPaise(observation.amount(GoldPurity.k24));
+          roundInrToPaise(observation.amount(
+              metal == Metal.gold ? GoldPurity.k24 : metal.defaultPurity));
           observations.add(observation);
         }
         if (rows.length < pageSize) return PriceHistory(window, observations);

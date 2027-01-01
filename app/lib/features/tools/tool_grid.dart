@@ -56,7 +56,7 @@ class _ToolIcon extends StatelessWidget {
     final text = theme.textTheme;
     return TextButton(
       style: TextButton.styleFrom(
-        foregroundColor: SuvarnaTheme.ink,
+        foregroundColor: theme.colorScheme.onSurface,
         padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
@@ -79,7 +79,8 @@ class _ToolIcon extends StatelessWidget {
               style: text.bodySmall?.copyWith(fontWeight: FontWeight.w700)),
           if (action.preview)
             Text('Preview',
-                style: text.bodySmall?.copyWith(color: SuvarnaTheme.muted)),
+                style: text.bodySmall
+                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
         ],
       ),
     );

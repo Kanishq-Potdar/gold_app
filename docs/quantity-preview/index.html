@@ -21,13 +21,16 @@
     .platinum { --accent: #304471; --canvas: #f0f4fb; --outline: #d6dbe6; --tint: #eaf0fa; --track: #e3ebf8; --thumb: #d3e0f5; }
     .brand { padding: 3px 8px 14px; color: var(--accent); font: 600 1.25rem Lora, serif; }
     .quote { background: white; border: 1px solid var(--outline); border-radius: 24px; padding: 16px; }
-    .title, .total, .meta, .grades, .dock { display: flex; align-items: center; flex-wrap: wrap; }
+    .title, .total, .meta, .dock { display: flex; align-items: center; flex-wrap: wrap; }
     .title { gap: 6px 10px; }
     h2 { margin: 0; color: var(--accent); font-size: 1.6rem; }
-    .pill { color: var(--accent); background: var(--tint); border-radius: 99px; padding: 4px 9px; font-size: .75rem; font-weight: 700; }
-    .grades { flex: 1; justify-content: space-between; background: var(--track); border-radius: 9px; padding: 2px; color: #59544c; font-size: .74rem; }
-    .grades span { flex: 1; padding: 5px 3px; text-align: center; }
-    .grades .active { border-radius: 7px; background: var(--thumb); color: var(--accent); font-weight: 800; }
+    .grades { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--track); border-radius: 9px; padding: 2px; color: #59544c; }
+    .gold .grades { flex: 1 1 150px; }
+    .silver .grades, .platinum .grades { flex-basis: 100%; }
+    .silver .grades { grid-template-columns: repeat(var(--silver-columns, 6), minmax(0, 1fr)); }
+    .grades button { min-width: 0; min-height: 44px; padding: 3px 2px; background: transparent; color: inherit; border: 0; border-radius: 7px; font: 600 .76rem "DM Sans", sans-serif; cursor: pointer; overflow-wrap: anywhere; }
+    .grades button[aria-pressed="true"] { background: var(--thumb); color: var(--accent); font-weight: 800; }
+    .grades button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
     .total { gap: 0 8px; margin: 13px 0 4px; }
     output { font-size: clamp(1.8rem, 8vw, 2.3rem); line-height: 1.14; letter-spacing: -.045em; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
     label { display: inline-flex; align-items: center; gap: 4px; color: #655f55; font-size: .875rem; }
@@ -35,7 +38,7 @@
     select:hover { background: var(--tint); }
     select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .meta { gap: 4px 12px; margin: 9px 0 4px; font-size: .8rem; }
-    small { font-size: .77rem; color: #655f55; }
+    small, .basis { font-size: .77rem; color: #655f55; }
     .change { margin-top: 12px; font-size: .82rem; color: #176343; font-weight: 700; }
     .change.down { color: #a92724; }
     .graph { margin-top: 8px; padding: 10px; border-radius: 16px; background: var(--tint); color: var(--accent); }
@@ -44,34 +47,21 @@
     .dates { display: flex; justify-content: space-between; gap: 4px; font-size: .7rem; }
     .dock { justify-content: space-around; padding: 14px 0 1px; color: #655f55; font-size: .83rem; }
     .dock strong { color: var(--accent); }
-    details { margin-top: 24px; }
-    summary { cursor: pointer; font-weight: 700; }
-    .future { margin-top: 8px; }
-    .future label { display: flex; gap: 8px; margin-top: 6px; }
-    .future select { padding: 0 8px; }
+    @media (max-width: 355px) { .silver .grades { --silver-columns: 3; } }
   </style>
 </head>
 <body>
   <main>
-    <h1>Home quantity dropdowns</h1>
-    <p class="intro">Try the dropdown after each price. The figures and charts are illustrative. Changes since the previous rate stay per gram.</p>
+    <h1>Home purity and quantity</h1>
+    <p class="intro">Tap a grade in each metal’s purity bar and try the quantity dropdown after the price. The figures and charts are illustrative. Changes since the previous rate stay per gram.</p>
     <div class="phones" id="phones"></div>
-    <details>
-      <summary>Preview of the proposed purity controls</summary>
-      <div class="future">
-        <p>These menus show the grades from the brief. They do not change rates in this preview.</p>
-        <label class="gold">Gold <select><option>24K</option><option>23K</option><option selected>22K</option><option>20K</option><option>18K</option><option>14K</option><option>10K</option><option>9K</option></select></label>
-        <label class="silver">Silver <select><option>999 fine silver</option><option>970 silver</option><option>925 sterling silver</option><option>900 silver</option><option>835 silver</option><option>800 silver</option></select></label>
-        <label class="platinum">Platinum <select><option>Pt999</option><option>Pt950</option><option>Pt900</option><option>Pt850</option></select></label>
-      </div>
-    </details>
   </main>
   <script>
     const formatter = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
     const metals = [
-      { name: 'Gold', rate: 9160, source: 'IBJA', move: '+₹91.69', weights: [[1, '1 g'], [10, '10 g'], [11.6638, '1 tola']], trend: [51, 48, 34, 39, 28, 30, 18] },
-      { name: 'Silver', rate: 150, source: 'IBJA', purity: '999 fine', move: '+₹1.25', weights: [[1, '1 g'], [10, '10 g'], [100, '100 g'], [1000, '1 kg']], trend: [45, 47, 37, 43, 26, 28, 19] },
-      { name: 'Platinum', rate: 4000, source: 'Spot', purity: 'Purity unspecified', move: '−₹12.50', weights: [[1, '1 g'], [10, '10 g'], [100, '100 g']], trend: [20, 24, 19, 40, 33, 42, 48] },
+      { name: 'Gold', rate: 9990, basis: 999, selected: '22K', grades: { '14K': 585, '18K': 750, '22K': 916, '24K': 999 }, source: 'IBJA', move: 100, weights: [[1, '1 g'], [10, '10 g'], [11.6638, '1 tola']], trend: [51, 48, 34, 39, 28, 30, 18] },
+      { name: 'Silver', rate: 150, basis: 999, selected: '999', grades: { '800': 800, '835': 835, '900': 900, '925': 925, '970': 970, '999': 999 }, source: 'IBJA', move: 1.25, weights: [[1, '1 g'], [10, '10 g'], [100, '100 g'], [1000, '1 kg']], trend: [45, 47, 37, 43, 26, 28, 19] },
+      { name: 'Platinum', rate: 4000, basis: 1000, selected: 'Pt999', grades: { Pt850: 850, Pt900: 900, Pt950: 950, Pt999: 999 }, source: 'Spot', move: -12.5, weights: [[1, '1 g'], [10, '10 g'], [100, '100 g']], trend: [20, 24, 19, 40, 33, 42, 48] },
     ];
 
     for (const metal of metals) {
@@ -80,24 +70,41 @@
       phone.innerHTML = `
         <div class="brand">Suvarna</div>
         <div class="quote">
-          <div class="title"><h2>${metal.name}</h2>${metal.purity
-            ? `<span class="pill">${metal.purity}</span>`
-            : '<div class="grades" aria-label="Gold purity: 22 karat"><span>14K</span><span>18K</span><span class="active">22K</span><span>24K</span></div>'}</div>
-          <div class="total"><output>${formatter.format(metal.rate)}</output><label>for <select aria-label="${metal.name} quote quantity">${metal.weights.map(([grams, label]) => `<option value="${grams}">${label}</option>`).join('')}</select></label></div>
+          <div class="title"><h2>${metal.name}</h2><div class="grades" role="group" aria-label="${metal.name} purity">${Object.keys(metal.grades).map(grade => `<button data-grade="${grade}" aria-pressed="${grade === metal.selected}">${grade}</button>`).join('')}</div></div>
+          <div class="total"><output></output><label>for <select aria-label="${metal.name} quote quantity">${metal.weights.map(([grams, label]) => `<option value="${grams}">${label}</option>`).join('')}</select></label></div>
           <small class="conversion" hidden>1 tola = 11.6638 g</small>
+          <p class="basis" hidden></p>
           <div class="meta"><strong>${metal.source}</strong><small>Checked 30 min ago</small></div>
           <small>Excl. GST and making charges</small>
-          <p class="change ${metal.move.startsWith('−') ? 'down' : ''}">${metal.move}/g since previous rate</p>
+          <p class="change ${metal.move < 0 ? 'down' : ''}"></p>
           <div class="graph"><p>Last 7 days</p><canvas width="600" height="172" aria-hidden="true"></canvas><div class="dates"><span>25</span><span>26</span><span>27</span><span>28</span><span>29</span><span>30</span><span>31</span></div></div>
         </div>
         <div class="dock"><strong>Home</strong><span>Calculator</span><span>Tools</span></div>`;
       document.getElementById('phones').append(phone);
       const dropdown = phone.querySelector('select');
       const amount = phone.querySelector('output');
-      dropdown.addEventListener('change', () => {
-        amount.value = formatter.format(metal.rate * Number(dropdown.value));
+      const basis = phone.querySelector('.basis');
+      const change = phone.querySelector('.change');
+      function updateQuote() {
+        const ratio = metal.grades[metal.selected] / metal.basis;
+        amount.value = formatter.format(metal.rate * ratio * Number(dropdown.value));
+        change.textContent = `${metal.move < 0 ? '−' : '+'}${formatter.format(Math.abs(metal.move) * ratio)}/g since previous rate`;
         phone.querySelector('.conversion').hidden = dropdown.value !== '11.6638';
-      });
+        basis.textContent = metal.name === 'Platinum'
+          ? 'Spot purity unspecified. Grade estimates use a 1000/1000 basis.'
+          : metal.name === 'Silver' && metal.selected !== '999'
+            ? `${metal.selected === '925' ? '925 sterling silver' : `${metal.selected} silver`} estimate from IBJA 999.`
+            : '';
+        basis.hidden = !basis.textContent;
+      }
+      dropdown.addEventListener('change', updateQuote);
+      const buttons = phone.querySelectorAll('[data-grade]');
+      buttons.forEach(button => button.addEventListener('click', () => {
+        metal.selected = button.dataset.grade;
+        buttons.forEach(item => item.setAttribute('aria-pressed', item === button));
+        updateQuote();
+      }));
+      updateQuote();
 
       const chart = phone.querySelector('canvas').getContext('2d');
       chart.strokeStyle = getComputedStyle(phone).getPropertyValue('--outline').trim();

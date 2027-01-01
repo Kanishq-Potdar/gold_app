@@ -11,12 +11,14 @@ class SuvarnaSlider<T extends Object> extends StatelessWidget {
     required this.value,
     required this.options,
     required this.onChanged,
+    this.labelSize,
   });
 
   final String label;
-  final T value;
+  final T? value;
   final Map<T, String> options;
   final ValueChanged<T>? onChanged;
+  final double? labelSize;
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +46,7 @@ class SuvarnaSlider<T extends Object> extends StatelessWidget {
                     entry.value,
                     textAlign: TextAlign.center,
                     style: text?.copyWith(
+                      fontSize: labelSize,
                       color: entry.key == value
                           ? colors.onSecondaryContainer
                           : colors.onSurfaceVariant,
@@ -67,10 +70,17 @@ class SuvarnaHeading extends StatelessWidget {
   final String label;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-        header: true,
-        child: Text(label, style: Theme.of(context).textTheme.headlineLarge),
-      );
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      header: true,
+      child: Text(label,
+          style: theme.textTheme.headlineLarge?.copyWith(
+              color: theme.brightness == Brightness.dark
+                  ? theme.colorScheme.primary
+                  : null)),
+    );
+  }
 }
 
 class SuvarnaRuleRow extends StatelessWidget {
@@ -111,8 +121,10 @@ class SuvarnaRuleRow extends StatelessWidget {
       ),
     );
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: SuvarnaTheme.border)),
+      decoration: BoxDecoration(
+        border: Border(
+            top: BorderSide(
+                color: Theme.of(context).colorScheme.outlineVariant)),
       ),
       child: Padding(
         padding: const EdgeInsets.only(top: 1),

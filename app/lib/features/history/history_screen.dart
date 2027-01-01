@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/metal.dart';
+import '../../app/metal_purity_bar.dart';
 import '../../app/suvarna_layout.dart';
 import '../../app/suvarna_theme.dart';
 import '../../core/format_inr.dart';
@@ -15,28 +16,33 @@ class HistoryScreen extends StatefulWidget {
     required this.repository,
     required this.metal,
     required this.initialPurity,
+    this.onPurityChanged,
     this.initialWeek,
   });
 
   final PriceHistoryRepository repository;
   final Metal metal;
-  final GoldPurity initialPurity;
+  final MetalPurity initialPurity;
+  final ValueChanged<MetalPurity>? onPurityChanged;
   final Future<PriceHistory>? initialWeek;
 
   static Future<void> open(
     BuildContext context, {
     required PriceHistoryRepository repository,
     required Metal metal,
-    required GoldPurity purity,
+    required MetalPurity purity,
+    ValueChanged<MetalPurity>? onPurityChanged,
     Future<PriceHistory>? initialWeek,
   }) =>
       Navigator.of(context).push<void>(MaterialPageRoute(
         builder: (context) => Theme(
-          data: SuvarnaTheme.forMetal(metal),
+          data: SuvarnaTheme.forMetal(metal,
+              brightness: Theme.of(context).brightness),
           child: HistoryScreen(
             repository: repository,
             metal: metal,
             initialPurity: purity,
+            onPurityChanged: onPurityChanged,
             initialWeek: initialWeek,
           ),
         ),
@@ -48,7 +54,7 @@ class HistoryScreen extends StatefulWidget {
 
 class _HistoryScreenState extends State<HistoryScreen> {
   HistoryRange _range = HistoryRange.week;
-  late GoldPurity _purity = widget.initialPurity;
+  late MetalPurity _purity = widget.initialPurity;
   late Future<PriceHistory> _history =
       widget.initialWeek ?? widget.repository.history(widget.metal, _range);
 
@@ -62,6 +68,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   @override
   Widget build(BuildContext context) {
     final metal = widget.metal;
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     return Scaffold(
       appBar: AppBar(),
       body: SafeArea(
@@ -105,6 +112,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           ],
                         );
                       }
+                      final unspecifiedQuote = history.points
+                          .whereType<HistoryObservation>()
+                          .map((point) => point.quote)
+                          .where((quote) => quote.fineness == null)
+                          .firstOrNull;
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -112,21 +124,27 @@ class _HistoryScreenState extends State<HistoryScreen> {
                             history.isSpotPreview
                                 ? 'Spot history preview from Metals.dev in rupees per gram'
                                 : '${RateSource.forMetal(metal).label} rates in rupees per gram',
-                            style: const TextStyle(color: SuvarnaTheme.muted),
+                            style: TextStyle(color: muted),
                           ),
                           const SizedBox(height: SuvarnaTheme.small),
-                          if (metal == Metal.gold &&
-                              !history.isSpotPreview) ...[
-                            SuvarnaSlider<GoldPurity>(
-                              label: 'Gold purity',
+                          if (!history.isSpotPreview ||
+                              metal != Metal.gold) ...[
+                            MetalPurityBar(
                               value: _purity,
-                              options: {
-                                for (final grade in GoldPurity.values.reversed)
-                                  grade: grade.label
+                              onChanged: (grade) {
+                                setState(() => _purity = grade);
+                                widget.onPurityChanged?.call(grade);
                               },
-                              onChanged: (grade) =>
-                                  setState(() => _purity = grade),
                             ),
+                            if (history.isSpotPreview ||
+                                unspecifiedQuote != null)
+                              Text(purityEstimateBasis(
+                                  unspecifiedQuote?.spotEstimateFineness ??
+                                      defaultSpotEstimateFineness))
+                            else if (metal == Metal.silver)
+                              Text(_purity == SilverPurity.fine
+                                  ? _purity.description
+                                  : '${_purity.description} estimate'),
                             const SizedBox(height: SuvarnaTheme.small),
                           ],
                           _HistoryContent(history: history, purity: _purity),
@@ -148,14 +166,21 @@ class _HistoryContent extends StatelessWidget {
   const _HistoryContent({required this.history, required this.purity});
 
   final PriceHistory history;
-  final GoldPurity purity;
+  final MetalPurity purity;
 
   @override
   Widget build(BuildContext context) {
     final points = history.points;
-    final primary = Theme.of(context).colorScheme.primary;
-    final type = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final type = theme.textTheme;
     final values = points.map((point) => point.amount(purity)).toList();
+    final plot = HistoryPlot(
+        history: history,
+        purity: purity,
+        accent: colors.primary,
+        height: 150,
+        showScale: true);
     final rows = <Widget>[];
     if (points.length > 1) {
       var lowIndex = 0;
@@ -177,22 +202,30 @@ class _HistoryContent extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(history.coverage,
-            style: const TextStyle(color: SuvarnaTheme.muted)),
+            style: TextStyle(color: colors.onSurfaceVariant)),
         const SizedBox(height: SuvarnaTheme.gutter),
         if (points.isEmpty)
           const Text('No recorded prices in this range.')
         else ...[
           Text(_formatRate(values.last),
               style: type.displaySmall?.copyWith(
-                  color: primary, fontFeatures: SuvarnaTheme.figures)),
+                  color: colors.primary, fontFeatures: SuvarnaTheme.figures)),
           Text('Latest recorded rate on ${historyDateLabel(points.last.day)}'),
           const SizedBox(height: SuvarnaTheme.gutter),
-          HistoryPlot(
-              history: history,
-              purity: purity,
-              accent: primary,
-              height: 150,
-              showScale: true),
+          if (theme.brightness == Brightness.dark)
+            DecoratedBox(
+              decoration: SuvarnaTheme.panel(
+                color: SuvarnaTheme.metalOf(context, purity.metal).tint,
+                outline: colors.outlineVariant,
+                radius: SuvarnaTheme.tileRadius,
+                shadows: const [],
+              ),
+              child: Padding(
+                  padding: const EdgeInsets.all(SuvarnaTheme.gutter),
+                  child: plot),
+            )
+          else
+            plot,
           Wrap(
             alignment: WrapAlignment.spaceBetween,
             spacing: 8,
@@ -215,8 +248,8 @@ class _HistoryContent extends StatelessWidget {
                 _formatRate(values[index])),
         ],
         const SizedBox(height: SuvarnaTheme.gutter),
-        const Text('Excludes GST and making charges',
-            style: TextStyle(color: SuvarnaTheme.muted)),
+        Text('Excludes GST and making charges',
+            style: TextStyle(color: colors.onSurfaceVariant)),
       ],
     );
   }
@@ -234,4 +267,4 @@ String _formatRate(double amount) => '₹${formatInr(amount)}';
 
 String _changeLabel(double amount) => roundInrToPaise(amount.abs()) == 0
     ? 'No change'
-    : '${amount < 0 ? '−' : '+'}${_formatRate(amount)}';
+    : '${amount < 0 ? '−' : '+'}${_formatRate(amount.abs())}';

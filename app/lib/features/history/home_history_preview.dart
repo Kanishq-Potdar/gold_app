@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/metal.dart';
 import '../../app/suvarna_theme.dart';
 import '../../data/price_history.dart';
+import '../../domain/pricing.dart';
 import 'history_plot.dart';
 import 'history_screen.dart';
 
@@ -12,13 +13,15 @@ class HomeHistoryPreview extends StatefulWidget {
     required this.repository,
     required this.metal,
     required this.purity,
+    required this.onPurityChanged,
     required this.lastChecked,
     this.refresh = 0,
   });
 
   final PriceHistoryRepository repository;
   final Metal metal;
-  final GoldPurity purity;
+  final MetalPurity purity;
+  final ValueChanged<MetalPurity> onPurityChanged;
   final DateTime lastChecked;
   final int refresh;
 
@@ -56,7 +59,7 @@ class _HomeHistoryPreviewState extends State<HomeHistoryPreview> {
             button: true,
             label: 'Open price history',
             child: Material(
-              color: SuvarnaTheme.colors(widget.metal).tint,
+              color: SuvarnaTheme.metalOf(context, widget.metal).tint,
               borderRadius: SuvarnaTheme.tileRadius,
               child: InkWell(
                 key: const ValueKey('home-history-graph'),
@@ -65,6 +68,7 @@ class _HomeHistoryPreviewState extends State<HomeHistoryPreview> {
                   context,
                   metal: widget.metal,
                   purity: widget.purity,
+                  onPurityChanged: widget.onPurityChanged,
                   repository: widget.repository,
                   initialWeek: snapshot.hasError ? null : _week,
                 ),
@@ -78,7 +82,10 @@ class _HomeHistoryPreviewState extends State<HomeHistoryPreview> {
                             if (history.isSpotPreview)
                               Padding(
                                 padding: const EdgeInsets.only(bottom: 6),
-                                child: Text('Spot history preview',
+                                child: Text(
+                                    widget.metal == Metal.gold
+                                        ? 'Spot history preview'
+                                        : 'Spot history preview. ${purityEstimateBasis(defaultSpotEstimateFineness)}',
                                     style:
                                         Theme.of(context).textTheme.bodySmall),
                               ),

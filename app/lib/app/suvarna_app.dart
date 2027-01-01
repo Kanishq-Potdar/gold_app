@@ -33,12 +33,18 @@ class SuvarnaApp extends StatefulWidget {
 
 class _SuvarnaAppState extends State<SuvarnaApp> {
   Metal _metal = Metal.gold;
-  GoldPurity _purity = GoldPurity.k22;
+  final _purities = <Metal, MetalPurity>{};
   int _tab = 0;
   final _pages = PageController();
   HomeRates? _rates;
   final _markups = <Metal, JewellerMarkup?>{};
   bool _markupsLoaded = false;
+
+  MetalPurity _purityFor(Metal metal) =>
+      _purities[metal] ?? metal.defaultPurity;
+
+  void _selectPurity(MetalPurity grade) =>
+      setState(() => _purities[grade.metal] = grade);
 
   @override
   void initState() {
@@ -76,12 +82,13 @@ class _SuvarnaAppState extends State<SuvarnaApp> {
       context: context,
       isScrollControlled: true,
       builder: (context) => Theme(
-        data: SuvarnaTheme.forMetal(metal),
+        data: SuvarnaTheme.forMetal(metal,
+            brightness: Theme.of(context).brightness),
         child: MarkupEditor(
           metal: metal,
           initial: _markups[metal],
           quote: _rates?[metal].quote,
-          purity: _purity,
+          purity: _purityFor(metal),
           onSave: (markup) async {
             await widget.markupStore!.save(metal, markup);
             if (mounted) setState(() => _markups[metal] = markup);
@@ -98,9 +105,12 @@ class _SuvarnaAppState extends State<SuvarnaApp> {
       title: 'Suvarna',
       debugShowCheckedModeBanner: false,
       theme: SuvarnaTheme.forMetal(_metal, homeLayout: isHome),
+      darkTheme: SuvarnaTheme.forMetal(_metal,
+          homeLayout: isHome, brightness: Brightness.dark),
+      themeMode: ThemeMode.system,
       home: Builder(
         builder: (context) => Scaffold(
-          appBar: isHome
+          appBar: isHome && Theme.of(context).brightness == Brightness.light
               ? AppBar(title: const Text('TODAY’S RATE'))
               : AppBar(
                   centerTitle: false,
@@ -119,7 +129,7 @@ class _SuvarnaAppState extends State<SuvarnaApp> {
                                 fontFamily: SuvarnaTheme.serif,
                                 fontSize: 25,
                                 fontWeight: FontWeight.w600,
-                                color: SuvarnaTheme.colors(_metal).foreground,
+                                color: Theme.of(context).colorScheme.primary,
                               ),
                             ),
                           ),
@@ -147,11 +157,10 @@ class _SuvarnaAppState extends State<SuvarnaApp> {
                             builder: (context) => RatesHome(
                                   repository: widget.repository,
                                   metal: _metal,
-                                  purity: _purity,
+                                  purityFor: _purityFor,
                                   onMetalChanged: (metal) =>
                                       setState(() => _metal = metal),
-                                  onPurityChanged: (purity) =>
-                                      setState(() => _purity = purity),
+                                  onPurityChanged: _selectPurity,
                                   onRatesChanged: (rates) =>
                                       setState(() => _rates = rates),
                                   schedule: widget.schedule,
@@ -166,14 +175,13 @@ class _SuvarnaAppState extends State<SuvarnaApp> {
                         child: PriceCalculator(
                       rates: _rates,
                       metal: _metal,
-                      purity: _purity,
+                      purity: _purityFor(_metal),
                       markup: _markups[_metal],
                       schedule: widget.schedule,
                       keyboardVisible:
                           MediaQuery.viewInsetsOf(context).bottom > 0,
                       onMetalChanged: (metal) => setState(() => _metal = metal),
-                      onPurityChanged: (purity) =>
-                          setState(() => _purity = purity),
+                      onPurityChanged: _selectPurity,
                     )),
                     _KeptTab(
                         child: Builder(
@@ -184,7 +192,8 @@ class _SuvarnaAppState extends State<SuvarnaApp> {
                                       : (metal) => HistoryScreen.open(context,
                                           repository: widget.historyRepository!,
                                           metal: metal,
-                                          purity: _purity),
+                                          purity: _purityFor(metal),
+                                          onPurityChanged: _selectPurity),
                                 ))),
                   ],
                 ),
@@ -196,6 +205,9 @@ class _SuvarnaAppState extends State<SuvarnaApp> {
               if (MediaQuery.viewInsetsOf(context).bottom > 0) {
                 return const SizedBox.shrink();
               }
+              final theme = Theme.of(context);
+              final dark = theme.brightness == Brightness.dark;
+              final colors = theme.colorScheme;
               return SafeArea(
                 top: false,
                 child: Center(
@@ -204,9 +216,10 @@ class _SuvarnaAppState extends State<SuvarnaApp> {
                     constraints:
                         const BoxConstraints(maxWidth: SuvarnaTheme.maxWidth),
                     child: DecoratedBox(
-                      decoration: const BoxDecoration(
-                        border:
-                            Border(top: BorderSide(color: SuvarnaTheme.border)),
+                      decoration: BoxDecoration(
+                        color: dark ? colors.surface : null,
+                        border: Border(
+                            top: BorderSide(color: colors.outlineVariant)),
                       ),
                       child: Row(
                         children: [
@@ -218,11 +231,14 @@ class _SuvarnaAppState extends State<SuvarnaApp> {
                                 child: TextButton(
                                   style: TextButton.styleFrom(
                                     minimumSize: const Size(0, 52),
+                                    backgroundColor: dark && _tab == index
+                                        ? colors.secondaryContainer
+                                        : null,
                                     padding: const EdgeInsets.symmetric(
                                         vertical: 10, horizontal: 2),
                                     foregroundColor: _tab == index
-                                        ? Theme.of(context).colorScheme.primary
-                                        : SuvarnaTheme.muted,
+                                        ? colors.primary
+                                        : colors.onSurfaceVariant,
                                   ),
                                   onPressed: () => _goTo(index),
                                   child: Text(
@@ -232,7 +248,7 @@ class _SuvarnaAppState extends State<SuvarnaApp> {
                                       fontWeight: _tab == index
                                           ? FontWeight.w800
                                           : FontWeight.w600,
-                                      decoration: _tab == index
+                                      decoration: !dark && _tab == index
                                           ? TextDecoration.underline
                                           : null,
                                     ),

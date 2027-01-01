@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/metal.dart';
-import '../../app/suvarna_layout.dart';
+import '../../app/metal_purity_bar.dart';
 import '../../app/suvarna_theme.dart';
 import '../../core/format_inr.dart';
 import '../../data/home_rates.dart';
@@ -38,7 +38,7 @@ class RatesView extends StatelessWidget {
     required this.refreshing,
     required this.message,
     required this.metal,
-    required this.purity,
+    required this.purityFor,
     required this.onMetalChanged,
     required this.onPurityChanged,
     required this.schedule,
@@ -56,9 +56,9 @@ class RatesView extends StatelessWidget {
   final bool refreshing;
   final String? message;
   final Metal metal;
-  final GoldPurity purity;
+  final MetalPurity Function(Metal) purityFor;
   final ValueChanged<Metal> onMetalChanged;
-  final ValueChanged<GoldPurity> onPurityChanged;
+  final ValueChanged<MetalPurity> onPurityChanged;
   final CheckSchedule schedule;
   final JewellerMarkup? markup;
   final VoidCallback? onEditMarkup;
@@ -70,10 +70,14 @@ class RatesView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final type = Theme.of(context).textTheme;
-    final primary = Theme.of(context).colorScheme.primary;
-    final palette = SuvarnaTheme.colors(metal);
+    final theme = Theme.of(context);
+    final type = theme.textTheme;
+    final colors = theme.colorScheme;
+    final primary = colors.primary;
+    final palette = SuvarnaTheme.metalOf(context, metal);
+    final status = SuvarnaTheme.statusOf(context);
     final selected = rates[metal];
+    final purity = purityFor(metal);
     final change = selected.change(purity);
     final now = DateTime.now();
     final markupLabel = switch (markup?.type) {
@@ -86,7 +90,7 @@ class RatesView extends StatelessWidget {
       try {
         final rate = selected.quote
             .estimate(
-              purity: metal == Metal.gold ? purity : null,
+              purity: purity,
               markup: markup,
             )
             .adjustedInrPerGram;
@@ -110,7 +114,8 @@ class RatesView extends StatelessWidget {
                   liveRegion: true,
                   child: DecoratedBox(
                     decoration: SuvarnaTheme.panel(
-                      color: SuvarnaTheme.noticeTint,
+                      color: status.noticeSurface,
+                      outline: colors.outlineVariant,
                       shadows: const [],
                       radius: SuvarnaTheme.tileRadius,
                     ),
@@ -118,7 +123,7 @@ class RatesView extends StatelessWidget {
                       padding: const EdgeInsets.all(SuvarnaTheme.gutter),
                       child: Text(message!,
                           style: type.bodyMedium?.copyWith(
-                            color: SuvarnaTheme.noticeInk,
+                            color: status.notice,
                           )),
                     ),
                   ),
@@ -128,7 +133,11 @@ class RatesView extends StatelessWidget {
         ),
         Container(
           decoration: SuvarnaTheme.panel(
+            color: palette.surface,
             outline: palette.outline,
+            shadows: theme.brightness == Brightness.dark
+                ? const []
+                : SuvarnaTheme.cardShadow,
           ),
           padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
           child: Column(
@@ -147,44 +156,40 @@ class RatesView extends StatelessWidget {
               ),
               const SizedBox(height: SuvarnaTheme.gutter),
               LayoutBuilder(builder: (context, constraints) {
-                final title = Text(metal.label,
-                    style: type.headlineSmall?.copyWith(color: primary));
-                if (metal != Metal.gold) {
-                  return Wrap(
-                    spacing: 12,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      title,
-                      _Pill(
-                        label: switch (selected.quote.fineness) {
-                          final fineness? => '$fineness fine',
-                          null => 'Purity unspecified',
-                        },
-                        fill: palette.tint,
-                        color: primary,
-                      ),
-                    ],
-                  );
-                }
-                final picker = SuvarnaSlider<GoldPurity>(
-                  label: 'Gold purity',
+                final titleStyle = type.headlineSmall?.copyWith(color: primary);
+                final title = Text(metal.label, style: titleStyle);
+                final picker = MetalPurityBar(
                   value: purity,
-                  options: {
-                    for (final grade in GoldPurity.values.reversed)
-                      grade: grade.label
-                  },
                   onChanged: onPurityChanged,
                 );
-                final largeText =
-                    MediaQuery.textScalerOf(context).scale(12) > 15;
-                if (constraints.maxWidth < 292 || largeText) {
+                final scaler = MediaQuery.textScalerOf(context);
+                final titleWidth = constraints.maxWidth -
+                    MetalPurityBar.singleRowWidth(metal, scaler) -
+                    SuvarnaTheme.gutter;
+                final stack = scaler.scale(12) > 15 ||
+                    switch (metal) {
+                      Metal.gold => constraints.maxWidth < 292,
+                      Metal.silver => titleWidth < 68,
+                      Metal.platinum => titleWidth < 92,
+                    };
+                if (stack) {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [title, const SizedBox(height: 4), picker],
                   );
                 }
                 return Row(children: [
-                  title,
+                  if (metal == Metal.gold)
+                    title
+                  else
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: titleWidth),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: title,
+                      ),
+                    ),
                   const SizedBox(width: SuvarnaTheme.gutter),
                   Expanded(child: picker),
                 ]);
@@ -202,10 +207,16 @@ class RatesView extends StatelessWidget {
               ),
               if (quantity == QuoteQuantity.tola)
                 Text('1 tola = 11.6638 g', style: type.bodySmall),
+              if (metal == Metal.silver &&
+                  purity.fineness != selected.quote.fineness)
+                Text('${purity.description} estimate', style: type.bodySmall),
+              if (selected.quote.fineness == null)
+                Text(purityEstimateBasis(selected.quote.spotEstimateFineness),
+                    style: type.bodySmall),
               const SizedBox(height: SuvarnaTheme.small),
               Row(
                 children: [
-                  Flexible(
+                  Expanded(
                     child: Wrap(
                       spacing: 12,
                       runSpacing: 4,
@@ -216,7 +227,8 @@ class RatesView extends StatelessWidget {
                         Tooltip(
                           message: _formatIst(selected.lastChecked),
                           child: Text(_checkAge(selected.lastChecked, now),
-                              style: type.bodySmall),
+                              style: type.bodySmall
+                                  ?.copyWith(color: colors.onSurfaceVariant)),
                         ),
                       ],
                     ),
@@ -232,10 +244,10 @@ class RatesView extends StatelessWidget {
               Text(rateExclusions, style: type.bodySmall),
               if (schedule.missedCheck(selected.lastChecked, now)) ...[
                 const SizedBox(height: SuvarnaTheme.small),
-                const _Pill(
+                _Pill(
                   label: 'Stale rate. An expected check was missed.',
-                  fill: SuvarnaTheme.noticeTint,
-                  color: SuvarnaTheme.noticeInk,
+                  fill: status.noticeSurface,
+                  color: status.notice,
                 ),
               ],
               const SizedBox(height: SuvarnaTheme.gutter),
@@ -248,6 +260,7 @@ class RatesView extends StatelessWidget {
                   repository: repository,
                   metal: metal,
                   purity: purity,
+                  onPurityChanged: onPurityChanged,
                   lastChecked: selected.lastChecked,
                   refresh: historyRefresh,
                 ),
@@ -271,8 +284,8 @@ class RatesView extends StatelessWidget {
                     width: width,
                     child: DecoratedBox(
                       decoration: SuvarnaTheme.panel(
-                        color: SuvarnaTheme.colors(other).tint,
-                        outline: SuvarnaTheme.colors(other).outline,
+                        color: SuvarnaTheme.metalOf(context, other).tint,
+                        outline: SuvarnaTheme.metalOf(context, other).outline,
                       ),
                       child: Material(
                         type: MaterialType.transparency,
@@ -287,24 +300,20 @@ class RatesView extends StatelessWidget {
                               children: [
                                 Text(other.label.toUpperCase(),
                                     style: type.labelSmall?.copyWith(
-                                        color: SuvarnaTheme.colors(other)
-                                            .foreground)),
+                                        color:
+                                            SuvarnaTheme.metalOf(context, other)
+                                                .foreground)),
                                 const SizedBox(height: 2),
                                 Text(
-                                    switch (other) {
-                                      Metal.gold =>
-                                        '${rates[other].quote.source.label} · ${purity.label}',
-                                      Metal.silver =>
-                                        '${rates[other].quote.source.label} · ${rates[other].quote.fineness} fine',
-                                      Metal.platinum =>
-                                        rates[other].quote.source.label,
-                                    },
-                                    style: type.bodySmall
-                                        ?.copyWith(color: SuvarnaTheme.muted)),
+                                    '${rates[other].quote.source.label} ${purityFor(other).label}'
+                                    '${other == Metal.platinum || (other == Metal.silver && purityFor(other).fineness != rates[other].quote.fineness) ? ' estimate' : ''}',
+                                    style: type.bodySmall?.copyWith(
+                                        color: colors.onSurfaceVariant)),
                                 const SizedBox(height: 5),
                                 _PriceLine(
                                     metal: other,
-                                    amount: rates[other].amount(purity)),
+                                    amount:
+                                        rates[other].amount(purityFor(other))),
                               ],
                             ),
                           ),
@@ -325,7 +334,8 @@ class RatesView extends StatelessWidget {
         const SizedBox(height: SuvarnaTheme.margin),
         Container(
           decoration: SuvarnaTheme.panel(
-            color: Theme.of(context).colorScheme.surfaceContainer,
+            color: colors.surfaceContainer,
+            outline: colors.outlineVariant,
             radius: SuvarnaTheme.tileRadius,
             shadows: const [],
           ),
@@ -382,7 +392,8 @@ class _PriceLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final type = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final type = theme.textTheme;
     final String formatted;
     try {
       formatted = formatInr(amount);
@@ -390,7 +401,7 @@ class _PriceLine extends StatelessWidget {
       return const Text('Quote total is outside the supported range.');
     }
     final price = (hero ? type.displaySmall : type.titleLarge)!
-        .copyWith(color: SuvarnaTheme.colors(metal).foreground);
+        .copyWith(color: SuvarnaTheme.metalOf(context, metal).foreground);
     return Wrap(
       spacing: hero ? 7 : 4,
       crossAxisAlignment: WrapCrossAlignment.center,
@@ -410,7 +421,8 @@ class _PriceLine extends StatelessWidget {
           control
         else
           Text(hero ? '/ gram' : '/ g',
-              style: type.bodySmall?.copyWith(color: SuvarnaTheme.muted)),
+              style: type.bodySmall
+                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
       ],
     );
   }
@@ -430,12 +442,13 @@ class _QuantityControl extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final type = Theme.of(context).textTheme.bodyMedium;
-    final primary = Theme.of(context).colorScheme.primary;
+    final colors = Theme.of(context).colorScheme;
+    final primary = colors.primary;
     return Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
       spacing: 4,
       children: [
-        Text('for', style: type?.copyWith(color: SuvarnaTheme.muted)),
+        Text('for', style: type?.copyWith(color: colors.onSurfaceVariant)),
         Semantics(
           label: '${metal.label} quote quantity',
           child: DropdownButtonHideUnderline(
@@ -444,7 +457,7 @@ class _QuantityControl extends StatelessWidget {
               value: value,
               icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
               iconEnabledColor: primary,
-              dropdownColor: SuvarnaTheme.paper,
+              dropdownColor: colors.surface,
               style:
                   type?.copyWith(color: primary, fontWeight: FontWeight.w800),
               items: [
@@ -469,16 +482,25 @@ class _RateMovement extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     if (roundInrToPaise(change.abs()) == 0) {
-      return const Text('No change',
-          style: TextStyle(color: SuvarnaTheme.muted));
+      return Text('No change',
+          style: TextStyle(color: theme.colorScheme.onSurfaceVariant));
     }
     final up = change > 0;
+    final status = SuvarnaTheme.statusOf(context);
+    final label =
+        '${up ? '+' : '−'}₹${formatInr(change.abs())}/g since previous rate';
+    final color = up ? status.gain : status.loss;
+    if (theme.brightness == Brightness.dark) {
+      return Text(label,
+          style: theme.textTheme.bodyMedium
+              ?.copyWith(color: color, fontWeight: FontWeight.w700));
+    }
     return _Pill(
-      label:
-          '${up ? '+' : '−'}₹${formatInr(change.abs())}/g since previous rate',
-      fill: up ? SuvarnaTheme.rateUpSurface : SuvarnaTheme.rateDownSurface,
-      color: up ? SuvarnaTheme.rateUp : SuvarnaTheme.rateDown,
+      label: label,
+      fill: up ? status.gainSurface : status.lossSurface,
+      color: color,
     );
   }
 }

@@ -14,14 +14,14 @@ class MarkupEditor extends StatefulWidget {
     required this.initial,
     required this.onSave,
     this.quote,
-    this.purity = GoldPurity.k22,
+    this.purity,
   });
 
   final Metal metal;
   final JewellerMarkup? initial;
   final Future<void> Function(JewellerMarkup?) onSave;
   final MarketQuote? quote;
-  final GoldPurity purity;
+  final MetalPurity? purity;
 
   @override
   State<MarkupEditor> createState() => _MarkupEditorState();
@@ -85,7 +85,7 @@ class _MarkupEditorState extends State<MarkupEditor> {
   @override
   Widget build(BuildContext context) {
     final quote = widget.quote;
-    final purity = widget.metal == Metal.gold ? widget.purity : null;
+    final purity = widget.purity ?? widget.metal.defaultPurity;
     final amount =
         parseDecimalInput(_amount.text, money: _type == MarkupType.perGram);
     final basis = quote?.estimate(purity: purity).referenceInrPerGram;
@@ -129,8 +129,8 @@ class _MarkupEditorState extends State<MarkupEditor> {
             const SizedBox(height: 8),
             const Text('Saved on this device for this metal.'),
             if (basis != null)
-              Text('Reference rate ₹${formatInr(basis)}/g'
-                  '${purity == null ? '' : ' for ${purity.label} gold'}'),
+              Text(
+                  'Reference rate ₹${formatInr(basis)}/g for ${purity.description}'),
             const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,

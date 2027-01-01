@@ -48,7 +48,7 @@ sealed class HistoryPoint {
   const HistoryPoint();
 
   DateTime get day;
-  double amount(GoldPurity purity);
+  double amount(MetalPurity purity);
 }
 
 class HistoryObservation extends HistoryPoint {
@@ -61,9 +61,8 @@ class HistoryObservation extends HistoryPoint {
   DateTime get day => historyIstDay(observedAt);
 
   @override
-  double amount(GoldPurity purity) => quote
-      .estimate(purity: quote.metal == Metal.gold ? purity : null)
-      .referenceInrPerGram;
+  double amount(MetalPurity purity) =>
+      quote.estimate(purity: purity).referenceInrPerGram;
 }
 
 class SpotPreviewObservation extends HistoryPoint {
@@ -73,9 +72,11 @@ class SpotPreviewObservation extends HistoryPoint {
   final DateTime day;
   final double inrPerGram;
 
-  // The provider's daily spot series has no karat-specific quotation.
+  // Preserve the existing raw Gold preview. Other grades are spot estimates.
   @override
-  double amount(GoldPurity purity) => inrPerGram;
+  double amount(MetalPurity purity) => purity.metal == Metal.gold
+      ? inrPerGram
+      : purityAdjustedAmount(inrPerGram, purity, defaultSpotEstimateFineness);
 }
 
 class PriceHistory {

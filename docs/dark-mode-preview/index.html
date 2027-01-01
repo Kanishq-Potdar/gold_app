@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Suvarna dark mode preview</title>
+  <style>
+    @font-face { font-family: "DM Sans"; src: url("../../app/assets/fonts/DMSans.ttf"); font-weight: 100 1000; }
+    @font-face { font-family: Lora; src: url("../../app/assets/fonts/Lora.ttf"); font-weight: 400 700; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #18191b; color: #f4f1ea; font: 1rem/1.45 "DM Sans", sans-serif; }
+    main { max-width: 910px; margin: auto; padding: 32px 16px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 390px); gap: 42px; align-items: start; }
+    h1, h2, .brand { font-family: Lora, serif; font-weight: 600; }
+    h1 { margin: 0; font-size: clamp(1.9rem, 5vw, 2.8rem); line-height: 1.18; }
+    h2, h3, p { margin: 0; }
+    .intro { margin: 12px 0 22px; color: #c6c1b8; }
+    fieldset { padding: 0; border: 0; margin: 0 0 16px; min-width: 0; }
+    legend { margin-bottom: 6px; font-size: .85rem; font-weight: 700; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; color: inherit; }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent, #f0c675); outline-offset: 3px; }
+    .picker { display: flex; flex-wrap: wrap; gap: 6px; }
+    .picker button { min-height: 44px; padding: 4px 12px; border-radius: 9px; border: 1px solid #5f6063; background: transparent; }
+    .picker button[aria-pressed="true"] { background: #37332b; color: #f0c675; border-color: #ad8c51; font-weight: 750; }
+    .swatches { display: grid; gap: 9px; padding: 0; list-style: none; font-size: .9rem; }
+    .swatches li { display: flex; align-items: center; gap: 10px; }
+    .swatches span { width: 18px; height: 18px; border-radius: 4px; background: var(--sample); border: 1px solid #737075; }
+    code { color: #c6c1b8; }
+    .phone {
+      color-scheme: dark;
+      --canvas: #141311; --surface: #201e1b; --inset: #2b2520; --track: #33302b; --thumb: #473720;
+      --ink: #f5f1e9; --muted: #c2bbb0; --accent: #f0c675; --outline: #514841; --control: #84796b;
+      --gain: #83d5ad; --loss: #ffa4a3; --notice-bg: #392f1e; --notice-ink: #f7d997;
+      --silver: #ccd8e6; --silver-tint: #22272d; --platinum: #abc4ff; --platinum-tint: #222a3a;
+      --gold: #f0c675; --gold-tint: #2b2520;
+      background: var(--canvas); color: var(--ink); border: 1px solid var(--outline); border-radius: 28px;
+      min-height: 710px; overflow: hidden; display: flex; flex-direction: column;
+    }
+    .phone[data-metal="silver"] { --canvas: #13161a; --surface: #1d2228; --inset: #222a33; --track: #282f38; --thumb: #3b4552; --accent: #ccd8e6; --outline: #414d5a; --control: #758292; }
+    .phone[data-metal="platinum"] { --canvas: #121622; --surface: #1b2232; --inset: #222b40; --track: #28334a; --thumb: #35476b; --accent: #abc4ff; --outline: #3d4b65; --control: #7384a4; }
+    .phone[data-mode="light"] {
+      color-scheme: light;
+      --canvas: #faf7f0; --surface: #fff; --inset: #fbf7ee; --track: #f4f1ea; --thumb: #f5edda;
+      --ink: #1f1b16; --muted: #655f55; --accent: #7d5700; --outline: #e0d6c5; --control: #8a8173;
+      --gain: #176343; --loss: #a92724; --notice-bg: #fff0d2; --notice-ink: #624100;
+      --gold: #7d5700; --gold-tint: #fbf7ee; --silver: #46515f; --silver-tint: #f1f3f5; --platinum: #304471; --platinum-tint: #eaf0fa;
+    }
+    .phone[data-mode="light"][data-metal="silver"] { --canvas: #f5f6f7; --inset: #f1f3f5; --track: #e8ebef; --thumb: #dce1e7; --accent: #46515f; --outline: #d3d9df; --control: #74808e; }
+    .phone[data-mode="light"][data-metal="platinum"] { --canvas: #f0f4fb; --inset: #eaf0fa; --track: #e3ebf8; --thumb: #d3e0f5; --accent: #304471; --outline: #ccd7ea; --control: #6e7b95; }
+    .status, .brand { padding: 9px 18px 0; }
+    .status { display: flex; justify-content: space-between; font-size: .73rem; font-weight: 750; }
+    .brand { color: var(--accent); font-size: 1.3rem; }
+    .screen { padding: 13px 14px 16px; flex: 1; min-width: 0; }
+    .card { border: 1px solid var(--outline); background: var(--surface); border-radius: 22px; padding: 15px; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+    .between { justify-content: space-between; }
+    h2 { color: var(--accent); font-size: 1.6rem; line-height: 1.2; }
+    h3 { font-size: 1rem; }
+    small, .small { color: var(--muted); font-size: .78rem; }
+    .price { color: var(--accent); font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.045em; font-size: clamp(1.7rem, 8vw, 2.3rem); line-height: 1.13; overflow-wrap: anywhere; }
+    .total { margin: 10px 0 4px; }
+    .segment { display: flex; flex-wrap: wrap; background: var(--track); border-radius: 9px; padding: 3px; }
+    .segment button { flex: 1; min-height: 42px; border: 0; background: transparent; border-radius: 7px; font-size: .76rem; color: var(--muted); padding: 3px 8px; }
+    .segment button[aria-pressed="true"] { background: var(--thumb); color: var(--accent); font-weight: 800; }
+    .purities { display: grid; grid-template-columns: repeat(var(--options), minmax(0, 1fr)); }
+    .purities button { min-width: 0; padding-inline: 2px; overflow-wrap: anywhere; }
+    .quote-title .purities { flex: 1 1 180px; }
+    .quantity { color: var(--muted); font-size: .83rem; }
+    select { min-height: 44px; border: 0; border-radius: 6px; color: var(--accent); background: var(--surface); font-weight: 800; }
+    .movement { color: var(--gain); margin-top: 9px; font-size: .84rem; font-weight: 750; }
+    .movement.loss { color: var(--loss); }
+    .chart { text-align: left; width: 100%; border: 0; border-radius: 14px; margin-top: 8px; padding: 9px 11px; background: var(--inset); color: var(--accent); }
+    canvas { display: block; width: 100%; height: 62px; margin: 7px 0 0; }
+    .axis { display: flex; justify-content: space-between; gap: 4px; }
+    .peer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 124px), 1fr)); gap: 8px; margin: 10px 0 0; }
+    .peer { padding: 10px 12px; border-radius: 14px; border: 1px solid var(--outline); background: var(--peer-surface); color: var(--peer-ink); text-align: left; }
+    .peer b { display: block; font-size: 1rem; }
+    .peer[data-metal="gold"] { --peer-ink: var(--gold); --peer-surface: var(--gold-tint); }
+    .peer[data-metal="silver"] { --peer-ink: var(--silver); --peer-surface: var(--silver-tint); }
+    .peer[data-metal="platinum"] { --peer-ink: var(--platinum); --peer-surface: var(--platinum-tint); }
+    .stack > * + * { margin-top: 11px; }
+    .soft-button, .dock button { min-height: 44px; border: 0; border-radius: 9px; padding: 4px 9px; color: var(--accent); background: var(--inset); font-weight: 750; font-size: .84rem; }
+    .icon-button { min-height: 44px; min-width: 44px; border: 0; background: transparent; color: var(--accent); font-size: 1.2rem; }
+    .dock { display: grid; grid-template-columns: repeat(3, 1fr); padding: 8px 14px 11px; gap: 5px; background: var(--surface); border-top: 1px solid var(--outline); }
+    .dock button { background: transparent; color: var(--muted); }
+    .dock button[aria-current="page"] { background: var(--thumb); color: var(--accent); }
+    .tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 95px), 1fr)); gap: 8px; }
+    .tool { border: 0; background: transparent; font-size: .76rem; min-height: 70px; font-weight: 700; }
+    .tool span { display: grid; place-items: center; background: var(--track); color: var(--accent); font-size: 1.2rem; width: 44px; height: 44px; border-radius: 12px; margin: 0 auto 3px; }
+    .tool small { display: block; }
+    .rule { padding-top: 8px; border-top: 1px solid var(--outline); }
+    .input { display: grid; gap: 4px; font-size: .84rem; color: var(--muted); }
+    .input input { width: 100%; min-height: 48px; background: var(--surface); color: var(--ink); border: 1px solid var(--control); border-radius: 12px; padding: 9px 12px; }
+    .notice { border-radius: 9px; background: var(--notice-bg); color: var(--notice-ink); padding: 7px 9px; font-size: .83rem; margin-bottom: 9px; }
+    dialog { width: min(330px, calc(100% - 26px)); padding: 16px; background: var(--surface); color: var(--ink); border: 1px solid var(--outline); border-radius: 19px; }
+    dialog::backdrop { background: #0c0c0dcc; }
+    @media (max-width: 720px) { main { grid-template-columns: minmax(0, 390px); justify-content: center; gap: 14px; } }
+    @media (max-width: 355px) { .purities.silver { --silver-columns: 3; } }
+  </style>
+</head>
+<body>
+  <main>
+    <aside>
+      <h1>Suvarna dark mode</h1>
+      <p class="intro">Interactive design preview with sample rates. Switch metal, appearance or screen to compare the palettes.</p>
+      <fieldset><legend>Appearance</legend><div class="picker"><button data-mode="dark" aria-pressed="true">Dark</button><button data-mode="light" aria-pressed="false">Light</button></div></fieldset>
+      <fieldset><legend>Metal</legend><div class="picker" id="metal-picker"><button data-metal="gold" aria-pressed="true">Gold</button><button data-metal="silver" aria-pressed="false">Silver</button><button data-metal="platinum" aria-pressed="false">Platinum</button></div></fieldset>
+      <fieldset><legend>Price state</legend><div class="picker" id="state-picker"><button data-state="current" aria-pressed="true">Current</button><button data-state="offline" aria-pressed="false">Offline</button><button data-state="stale" aria-pressed="false">Stale</button></div></fieldset>
+      <ul class="swatches" aria-label="Dark mode accents">
+        <li><span style="--sample:#f0c675"></span> Gold <code>#F0C675</code></li>
+        <li><span style="--sample:#ccd8e6"></span> Silver <code>#CCD8E6</code></li>
+        <li><span style="--sample:#abc4ff"></span> Platinum <code>#ABC4FF</code></li>
+      </ul>
+    </aside>
+    <section class="phone" id="phone" data-mode="dark" data-metal="gold" aria-label="App preview">
+      <div class="status" aria-hidden="true"><span>9:41</span><span>▴ ▰</span></div>
+      <div class="brand">Suvarna</div>
+      <div class="screen" id="screen"></div>
+      <nav class="dock" aria-label="Preview navigation"><button data-screen="home">Home</button><button data-screen="calculator">Calculator</button><button data-screen="tools">Tools</button></nav>
+      <dialog id="sheet"></dialog>
+    </section>
+  </main>
+  <script>
+    const metals = {
+      gold: { name: 'Gold', rate: 9990, basis: 999, source: 'IBJA', movement: 100, options: [[1, '1 g'], [10, '10 g'], [11.6638, '1 tola']] },
+      silver: { name: 'Silver', rate: 150, basis: 999, source: 'IBJA', movement: 1.25, options: [[1, '1 g'], [10, '10 g'], [100, '100 g'], [1000, '1 kg']] },
+      platinum: { name: 'Platinum', rate: 4000, basis: 1000, source: 'Spot', movement: -12.5, options: [[1, '1 g'], [10, '10 g'], [100, '100 g']] },
+    };
+    const grades = {
+      gold: { '14K': 585, '18K': 750, '22K': 916, '24K': 999 },
+      silver: { '800': 800, '835': 835, '900': 900, '925': 925, '970': 970, '999': 999 },
+      platinum: { Pt850: 850, Pt900: 900, Pt950: 950, Pt999: 999 },
+    };
+    const selected = { gold: '22K', silver: '999', platinum: 'Pt999' };
+    const nav = { home: 'Home', calculator: 'Calculator', tools: 'Tools', history: 'History' };
+    const phone = document.getElementById('phone');
+    const screen = document.getElementById('screen');
+    const dialog = document.getElementById('sheet');
+    const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
+    const quantities = { gold: 1, silver: 1, platinum: 1 };
+    let mode = 'dark', metal = 'gold', page = 'home', priceState = 'current', grams = '10.5', range = '1 week';
+    const ratio = key => grades[key][selected[key]] / metals[key].basis;
+    const rateFor = key => metals[key].rate * ratio(key);
+    const purityBar = () => `<div class="segment purities ${metal}" role="group" aria-label="${metals[metal].name} purity" style="--options:${metal === 'silver' ? 'var(--silver-columns, 6)' : 4}">${Object.keys(grades[metal]).map(grade => `<button data-purity="${grade}" aria-pressed="${grade === selected[metal]}">${grade}</button>`).join('')}</div>`;
+    const basisNote = () => metal === 'platinum'
+      ? 'Spot purity unspecified. Grade estimates use a 1000/1000 basis.'
+      : metal === 'silver' && selected.silver !== '999'
+        ? `${selected.silver === '925' ? '925 sterling silver' : `${selected.silver} silver`} estimate from IBJA 999.`
+        : '';
+    const chart = (tag = 'div') => `<${tag} class="chart" ${tag === 'button' ? 'data-screen="history" aria-label="Open price history"' : ''}><b>${page === 'history' ? range : 'Last 7 days'}</b><canvas width="600" height="124" aria-hidden="true"></canvas><span class="axis small">${(range === '1 month' && page === 'history' ? ['2', '9', '16', '23', '31'] : ['25', '26', '27', '28', '29', '30', '31']).map(day => `<span>${day}</span>`).join('')}</span></${tag}>`;
+    const toolItems = () => `<div class="tools"><button class="tool" data-screen="calculator"><span aria-hidden="true">▦</span>Price calculator</button><button class="tool" data-sheet="Gold loan EMI"><span aria-hidden="true">₹</span>Gold loan EMI<small>Preview</small></button><button class="tool" data-sheet="Old gold exchange"><span aria-hidden="true">⇄</span>Old gold exchange<small>Preview</small></button>${page === 'tools' ? Object.entries(metals).map(([key, peer]) => `<button class="tool" data-screen="history" data-metal="${key}"><span aria-hidden="true">⌁</span>${peer.name} rate history</button>`).join('') : ''}</div>`;
+    const estimate = () => {
+      const weight = Number(grams.replaceAll(',', ''));
+      return Number.isFinite(weight) && weight >= 0 ? money.format(rateFor(metal) * weight) : '—';
+    };
+
+    function render() {
+      const item = metals[metal];
+      const rate = rateFor(metal);
+      phone.dataset.mode = mode;
+      phone.dataset.metal = metal;
+      document.querySelectorAll('.picker button').forEach(button => {
+        const chosen = button.dataset.mode === mode || button.dataset.metal === metal || button.dataset.state === priceState;
+        button.setAttribute('aria-pressed', chosen);
+      });
+      phone.querySelectorAll('.dock button').forEach(button => {
+        if (button.dataset.screen === page) button.setAttribute('aria-current', 'page');
+        else button.removeAttribute('aria-current');
+      });
+      if (page === 'home') {
+        const notice = { current: '', offline: 'Offline. Showing last saved prices.', stale: 'Stale rate. An expected check was missed.' }[priceState];
+        screen.innerHTML = `${notice ? `<p class="notice" role="status">${notice}</p>` : ''}
+          <div class="card"><div class="${metal === 'gold' ? 'row between quote-title' : 'stack'}"><h2>${item.name}</h2>${purityBar()}</div>
+          <div class="row total"><output class="price" id="headline">${money.format(rate * quantities[metal])}</output><label class="quantity">for <select id="quantity" aria-label="Quote quantity">${item.options.map(([value, label]) => `<option value="${value}" ${value === quantities[metal] ? 'selected' : ''}>${label}</option>`).join('')}</select></label></div>
+          <small id="tola" ${quantities[metal] === 11.6638 ? '' : 'hidden'}>1 tola = 11.6638 g</small>
+          ${basisNote() ? `<p class="small">${basisNote()}</p>` : ''}
+          <div class="row between"><div class="row small"><strong>${item.source}</strong><span id="age">Checked 30 min ago</span></div><button class="icon-button" data-refresh aria-label="Refresh sample quote" ${priceState === 'offline' ? 'disabled' : ''}>↻</button></div>
+          <small>Excl. GST and making charges</small><p class="movement ${item.movement < 0 ? 'loss' : ''}">${item.movement < 0 ? '−' : '+'}${money.format(Math.abs(item.movement) * ratio(metal))}/g since previous rate</p>${chart('button')}</div>
+          <div class="peer-grid">${Object.entries(metals).filter(([key]) => key !== metal).map(([key, peer]) => `<button class="peer" data-metal="${key}">${peer.name}<b>${money.format(rateFor(key))}/g</b></button>`).join('')}</div>
+          <div class="stack" style="margin-top:12px"><h3>Quick tools</h3>${toolItems()}<div class="row between rule"><span>Jeweller markup</span><button class="soft-button" data-sheet="markup">Edit</button></div></div>`;
+      } else if (page === 'calculator') {
+        screen.innerHTML = `<div class="stack"><h2>Calculator</h2><div class="segment" aria-label="Metal">${Object.entries(metals).map(([key, peer]) => `<button data-metal="${key}" aria-pressed="${key === metal}">${peer.name}</button>`).join('')}</div>
+          ${purityBar()}<small style="display:block">${money.format(rate)}/g from ${item.source}</small>${basisNote() ? `<p class="small">${basisNote()}</p>` : ''}
+          <label class="input">Net metal weight (g)<input id="grams" inputmode="decimal"></label>
+          <div class="stack"><p class="small">Estimated cost</p><output class="price" id="estimate">${estimate()}</output><p class="small">Excl. GST and making charges</p></div>
+          <div class="row between rule"><span>Making charges</span><button class="soft-button" data-sheet="Making charges">Add</button></div>
+          <div class="row between rule"><span>Jeweller markup</span><button class="soft-button" data-sheet="markup">Edit</button></div></div>`;
+        document.getElementById('grams').value = grams;
+      } else if (page === 'history') {
+        screen.innerHTML = `<div class="stack"><h2>${item.name} price history</h2>
+          <div class="segment" aria-label="History range">${['1 week', '1 month'].map(option => `<button data-range="${option}" aria-pressed="${range === option}">${option}</button>`).join('')}</div>
+          ${purityBar()}<p class="small">INR per gram from ${item.source}</p>${basisNote() ? `<p class="small">${basisNote()}</p>` : ''}<div class="card">${chart()}</div>
+          ${['31 Dec', '30 Dec', '29 Dec'].map((day, index) => `<div class="row between rule"><span>${day}</span><strong>${money.format(rate * [1, .99, .98][index])}/g</strong></div>`).join('')}</div>`;
+      } else {
+        screen.innerHTML = `<div class="stack"><h2>Tools</h2>${toolItems()}</div>`;
+      }
+      drawChart();
+    }
+
+    function drawChart() {
+      const canvas = screen.querySelector('canvas');
+      if (!canvas) return;
+      const context = canvas.getContext('2d');
+      const style = getComputedStyle(phone);
+      context.strokeStyle = style.getPropertyValue('--outline').trim();
+      for (const y of [12, 62, 112]) {
+        context.beginPath();
+        context.moveTo(4, y);
+        context.lineTo(596, y);
+        context.stroke();
+      }
+      const points = metal === 'platinum' ? [30, 36, 31, 56, 51, 65, 86] : [92, 74, 84, 55, 60, 42, 26];
+      context.beginPath();
+      points.forEach((y, index) => context.lineTo(4 + index * (592 / 6), y));
+      context.strokeStyle = style.getPropertyValue('--accent').trim();
+      context.lineWidth = 4;
+      context.lineJoin = 'round';
+      context.stroke();
+    }
+
+    function openSheet(kind) {
+      const title = kind === 'markup' ? 'Jeweller markup' : kind;
+      dialog.innerHTML = `<div class="stack"><h2>${title}</h2>${kind === 'markup' || kind === 'Making charges'
+        ? '<small>Preview of inputs and surface colors.</small><div class="segment"><button aria-pressed="true" data-unit>₹/g</button><button aria-pressed="false" data-unit>%</button></div><label class="input">Amount<input inputmode="decimal" placeholder="0"></label>'
+        : '<p class="small">Design preview only.</p>'}<form method="dialog"><button class="soft-button">Close</button></form></div>`;
+      dialog.showModal();
+    }
+
+    document.addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      const option = button.dataset;
+      if (option.unit !== undefined) {
+        dialog.querySelectorAll('[data-unit]').forEach(unit => unit.setAttribute('aria-pressed', unit === button));
+        return;
+      }
+      if (option.sheet) { openSheet(option.sheet); return; }
+      if (option.refresh !== undefined) { priceState = 'current'; render(); document.getElementById('age').textContent = 'Checked just now'; screen.querySelector('[data-refresh]').focus(); return; }
+      if (option.mode) mode = option.mode;
+      else if (option.screen in nav) { page = option.screen; if (option.metal) metal = option.metal; }
+      else if (option.metal) metal = option.metal;
+      else if (option.state) { priceState = option.state; page = 'home'; }
+      else if (option.purity) selected[metal] = option.purity;
+      else if (option.range) range = option.range;
+      else return;
+      render();
+      if (!button.isConnected) {
+        const replacement = Array.from(screen.querySelectorAll('button')).find(candidate => Object.entries(option).every(([key, value]) => candidate.dataset[key] === value));
+        (replacement || phone.querySelector('.dock [aria-current]'))?.focus({ preventScroll: true });
+      }
+    });
+    screen.addEventListener('change', event => {
+      if (event.target.id !== 'quantity') return;
+      quantities[metal] = Number(event.target.value);
+      document.getElementById('headline').value = money.format(rateFor(metal) * quantities[metal]);
+      document.getElementById('tola').hidden = quantities[metal] !== 11.6638;
+    });
+    screen.addEventListener('input', event => {
+      if (event.target.id !== 'grams') return;
+      grams = event.target.value;
+      document.getElementById('estimate').value = estimate();
+    });
+    render();
+  </script>
+</body>
+</html>

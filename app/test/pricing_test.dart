@@ -63,6 +63,38 @@ void main() {
         expect(rate.adjustedInrPerGram, 173.456);
       }
     });
+
+    test('uses the published 999 basis for all silver grades', () {
+      final silver = quote(150, metal: Metal.silver);
+      const expected = [800, 835, 900, 925, 970, 999];
+      for (final (index, grade) in SilverPurity.values.indexed) {
+        expect(silver.estimate(purity: grade).referenceInrPerGram,
+            closeTo(150 * expected[index] / 999, 1e-10));
+      }
+    });
+
+    test('platinum uses a configurable estimate basis if fineness was absent',
+        () {
+      final platinum = quote(4000, metal: Metal.platinum, fineness: null);
+      for (final (index, grade) in PlatinumPurity.values.indexed) {
+        expect(platinum.estimate(purity: grade).referenceInrPerGram,
+            closeTo([3400, 3600, 3800, 3996][index], 1e-9));
+      }
+      expect(platinum.fineness, isNull);
+      final alternate = MarketQuote.fromInr(
+        metal: Metal.platinum,
+        source: RateSource.spot,
+        price: 4000,
+        unit: PriceUnit.gram,
+        fineness: null,
+        spotEstimateFineness: 950,
+      );
+      expect(
+          alternate.estimate(purity: PlatinumPurity.pt950).referenceInrPerGram,
+          4000);
+      expect(() => platinum.estimate(purity: SilverPurity.sterling),
+          throwsArgumentError);
+    });
   });
 
   group('Markup and totals', () {
