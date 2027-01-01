@@ -13,12 +13,14 @@ class HomeHistoryPreview extends StatefulWidget {
     required this.metal,
     required this.purity,
     required this.lastChecked,
+    this.refresh = 0,
   });
 
   final PriceHistoryRepository repository;
   final Metal metal;
   final GoldPurity purity;
   final DateTime lastChecked;
+  final int refresh;
 
   @override
   State<HomeHistoryPreview> createState() => _HomeHistoryPreviewState();
@@ -27,14 +29,19 @@ class HomeHistoryPreview extends StatefulWidget {
 class _HomeHistoryPreviewState extends State<HomeHistoryPreview> {
   late Future<PriceHistory> _week =
       widget.repository.history(widget.metal, HistoryRange.week);
+  DateTime _requestedDay = historyIstDay(DateTime.now());
 
   @override
   void didUpdateWidget(HomeHistoryPreview oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.metal != widget.metal ||
+    final today = historyIstDay(DateTime.now());
+    if (_requestedDay != today ||
+        oldWidget.refresh != widget.refresh ||
+        oldWidget.metal != widget.metal ||
         oldWidget.lastChecked != widget.lastChecked ||
         oldWidget.repository != widget.repository) {
       _week = widget.repository.history(widget.metal, HistoryRange.week);
+      _requestedDay = today;
     }
   }
 
@@ -49,7 +56,7 @@ class _HomeHistoryPreviewState extends State<HomeHistoryPreview> {
             button: true,
             label: 'Open price history',
             child: Material(
-              color: SuvarnaTheme.ivory,
+              color: SuvarnaTheme.colors(widget.metal).tint,
               borderRadius: SuvarnaTheme.tileRadius,
               child: InkWell(
                 key: const ValueKey('home-history-graph'),

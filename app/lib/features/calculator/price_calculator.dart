@@ -207,7 +207,7 @@ class _PriceCalculatorState extends State<PriceCalculator> {
                             Metal.gold ||
                             Metal.silver =>
                               'IBJA ${rate.quote.fineness} fine',
-                            Metal.platinum => 'Spot rate',
+                            Metal.platinum => 'Spot rate, purity unspecified',
                           },
                           style: const TextStyle(color: SuvarnaTheme.muted),
                         ),

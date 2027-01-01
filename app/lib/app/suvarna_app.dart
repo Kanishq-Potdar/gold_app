@@ -105,21 +105,21 @@ class _SuvarnaAppState extends State<SuvarnaApp> {
               : AppBar(
                   centerTitle: false,
                   titleSpacing: 24,
-                  flexibleSpace: const SafeArea(
+                  flexibleSpace: SafeArea(
                     child: Center(
                       child: SizedBox(
                         width: SuvarnaTheme.maxWidth,
                         child: Align(
                           alignment: Alignment.centerLeft,
                           child: Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 24),
+                            padding: const EdgeInsets.symmetric(horizontal: 24),
                             child: Text(
                               'Suvarna',
                               style: TextStyle(
                                 fontFamily: SuvarnaTheme.serif,
                                 fontSize: 25,
                                 fontWeight: FontWeight.w600,
-                                color: SuvarnaTheme.deepGold,
+                                color: SuvarnaTheme.colors(_metal).foreground,
                               ),
                             ),
                           ),
@@ -221,7 +221,7 @@ class _SuvarnaAppState extends State<SuvarnaApp> {
                                     padding: const EdgeInsets.symmetric(
                                         vertical: 10, horizontal: 2),
                                     foregroundColor: _tab == index
-                                        ? SuvarnaTheme.deepGold
+                                        ? Theme.of(context).colorScheme.primary
                                         : SuvarnaTheme.muted,
                                   ),
                                   onPressed: () => _goTo(index),

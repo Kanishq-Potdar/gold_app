@@ -25,6 +25,10 @@ void main() {
       final palette = SuvarnaTheme.colors(metal);
       final theme = SuvarnaTheme.forMetal(metal);
       expect(theme.colorScheme.primary, palette.foreground);
+      expect(contrast(theme.colorScheme.onSecondaryContainer, palette.thumb),
+          greaterThanOrEqualTo(4.5));
+      expect(contrast(theme.colorScheme.onSurfaceVariant, palette.track),
+          greaterThanOrEqualTo(4.5));
       for (final surface in [
         SuvarnaTheme.paper,
         theme.scaffoldBackgroundColor,

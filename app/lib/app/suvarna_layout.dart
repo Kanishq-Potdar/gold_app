@@ -21,13 +21,14 @@ class SuvarnaSlider<T extends Object> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme.bodySmall;
+    final colors = Theme.of(context).colorScheme;
     return Semantics(
       container: true,
       label: label,
       child: CupertinoSlidingSegmentedControl<T>(
         groupValue: value,
-        backgroundColor: SuvarnaTheme.inset,
-        thumbColor: SuvarnaTheme.featuredGold,
+        backgroundColor: colors.surfaceContainer,
+        thumbColor: colors.secondaryContainer,
         disabledChildren: onChanged == null ? options.keys.toSet() : <T>{},
         onValueChanged: (choice) {
           if (choice != null && choice != value) onChanged?.call(choice);
@@ -44,8 +45,8 @@ class SuvarnaSlider<T extends Object> extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: text?.copyWith(
                       color: entry.key == value
-                          ? SuvarnaTheme.deepGold
-                          : SuvarnaTheme.muted,
+                          ? colors.onSecondaryContainer
+                          : colors.onSurfaceVariant,
                       fontWeight: entry.key == value
                           ? FontWeight.w800
                           : FontWeight.w600,

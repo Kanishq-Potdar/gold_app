@@ -37,6 +37,7 @@ class RatesView extends StatelessWidget {
     required this.markup,
     required this.onEditMarkup,
     this.historyRepository,
+    this.historyRefresh = 0,
     this.onCalculator,
     required this.quantity,
     required this.onQuantityChanged,
@@ -54,6 +55,7 @@ class RatesView extends StatelessWidget {
   final JewellerMarkup? markup;
   final VoidCallback? onEditMarkup;
   final PriceHistoryRepository? historyRepository;
+  final int historyRefresh;
   final VoidCallback? onCalculator;
   final GoldQuoteQuantity quantity;
   final ValueChanged<GoldQuoteQuantity> onQuantityChanged;
@@ -146,11 +148,14 @@ class RatesView extends StatelessWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       title,
-                      if (selected.quote.fineness case final fineness?)
-                        _Pill(
-                            label: '$fineness fine',
-                            fill: palette.tint,
-                            color: primary),
+                      _Pill(
+                        label: switch (selected.quote.fineness) {
+                          final fineness? => '$fineness fine',
+                          null => 'Purity unspecified',
+                        },
+                        fill: palette.tint,
+                        color: primary,
+                      ),
                     ],
                   );
                 }
@@ -236,6 +241,7 @@ class RatesView extends StatelessWidget {
                   metal: metal,
                   purity: purity,
                   lastChecked: selected.lastChecked,
+                  refresh: historyRefresh,
                 ),
             ],
           ),
@@ -258,6 +264,7 @@ class RatesView extends StatelessWidget {
                     child: DecoratedBox(
                       decoration: SuvarnaTheme.panel(
                         color: SuvarnaTheme.colors(other).tint,
+                        outline: SuvarnaTheme.colors(other).outline,
                       ),
                       child: Material(
                         type: MaterialType.transparency,
@@ -310,7 +317,7 @@ class RatesView extends StatelessWidget {
         const SizedBox(height: SuvarnaTheme.margin),
         Container(
           decoration: SuvarnaTheme.panel(
-            color: SuvarnaTheme.inset,
+            color: Theme.of(context).colorScheme.surfaceContainer,
             radius: SuvarnaTheme.tileRadius,
             shadows: const [],
           ),
@@ -410,6 +417,7 @@ class _QuantityControl extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final type = Theme.of(context).textTheme.bodyMedium;
+    final primary = Theme.of(context).colorScheme.primary;
     return Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
       spacing: 4,
@@ -422,10 +430,10 @@ class _QuantityControl extends StatelessWidget {
               key: const ValueKey('gold-quote-quantity'),
               value: value,
               icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
-              iconEnabledColor: SuvarnaTheme.deepGold,
+              iconEnabledColor: primary,
               dropdownColor: SuvarnaTheme.paper,
-              style: type?.copyWith(
-                  color: SuvarnaTheme.deepGold, fontWeight: FontWeight.w800),
+              style:
+                  type?.copyWith(color: primary, fontWeight: FontWeight.w800),
               items: [
                 for (final option in GoldQuoteQuantity.values)
                   DropdownMenuItem(value: option, child: Text(option.label)),
@@ -454,28 +462,20 @@ class _RateMovement extends StatelessWidget {
     }
     final up = change > 0;
     return _Pill(
-      label: '₹${formatInr(change.abs())}/g since previous rate',
+      label:
+          '${up ? '+' : '−'}₹${formatInr(change.abs())}/g since previous rate',
       fill: up ? SuvarnaTheme.rateUpSurface : SuvarnaTheme.rateDownSurface,
       color: up ? SuvarnaTheme.rateUp : SuvarnaTheme.rateDown,
-      icon: up ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
-      iconLabel: up ? 'Up' : 'Down',
     );
   }
 }
 
 class _Pill extends StatelessWidget {
-  const _Pill(
-      {required this.label,
-      required this.fill,
-      required this.color,
-      this.icon,
-      this.iconLabel});
+  const _Pill({required this.label, required this.fill, required this.color});
 
   final String label;
   final Color fill;
   final Color color;
-  final IconData? icon;
-  final String? iconLabel;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
@@ -483,19 +483,11 @@ class _Pill extends StatelessWidget {
             BoxDecoration(color: fill, borderRadius: SuvarnaTheme.pillRadius),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          child: Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 4,
-            children: [
-              if (icon != null)
-                Icon(icon, size: 16, color: color, semanticLabel: iconLabel),
-              Text(label,
-                  style: Theme.of(context)
-                      .textTheme
-                      .labelLarge
-                      ?.copyWith(color: color)),
-            ],
-          ),
+          child: Text(label,
+              style: Theme.of(context)
+                  .textTheme
+                  .labelLarge
+                  ?.copyWith(color: color)),
         ),
       );
 }

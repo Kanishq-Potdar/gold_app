@@ -218,11 +218,19 @@ class SupabaseHomeRates implements HomeRatesRepository, PriceHistoryRepository {
   @override
   Future<PriceHistory> history(Metal metal, HistoryRange range) async {
     final window = HistoryWindow(range, _now());
-    final published = await _publishedHistory(metal, window);
-    if (!_enableSpotPreview) return published;
+    if (!_enableSpotPreview) return _publishedHistory(metal, window);
+    PriceHistory? published;
+    RatesFailure? publishedFailure;
+    try {
+      published = await _publishedHistory(metal, window);
+    } on RatesFailure catch (failure) {
+      publishedFailure = failure;
+    }
     try {
       final preview = await _spotPreview(metal, window);
-      if (preview.points.length > published.points.length) return preview;
+      if (preview.points.length > (published?.points.length ?? 0)) {
+        return preview;
+      }
     } on RatesFailure {
       // An unavailable preview cannot hide the published series.
     } on FormatException {
@@ -230,7 +238,7 @@ class SupabaseHomeRates implements HomeRatesRepository, PriceHistoryRepository {
     } on ArgumentError {
       // Ignore an out-of-range preview amount.
     }
-    return published;
+    return published ?? (throw (publishedFailure ?? RatesFailure.unavailable));
   }
 
   Future<PriceHistory> _spotPreview(Metal metal, HistoryWindow window) async {

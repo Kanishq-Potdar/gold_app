@@ -60,6 +60,53 @@ class HistoryFixture implements PriceHistoryRepository {
 }
 
 void main() {
+  testWidgets('holding and sliding inspects a date while tapping opens history',
+      (tester) async {
+    final rates = HomeRates.decode(jsonEncode(publishedRows()));
+    final home = PageRepository(rates)..result.complete(rates);
+    await tester.pumpWidget(
+        SuvarnaApp(repository: home, historyRepository: HistoryFixture()));
+    await tester.pumpAndSettle();
+
+    final trace = find.byKey(const ValueKey('home-history-trace'));
+    await tester.ensureVisible(trace);
+    await tester.pumpAndSettle();
+    final bounds = tester.getRect(trace);
+    final hold = await tester.startGesture(
+        Offset(bounds.left + bounds.width * 2.5 / 7, bounds.center.dy));
+    await tester.pump(const Duration(milliseconds: 650));
+    expect(find.text('24 Dec  ₹9,160.00/g'), findsOneWidget);
+    expect(find.text('Gold rate history'), findsNothing);
+    await hold
+        .moveTo(Offset(bounds.left + bounds.width * 4.5 / 7, bounds.center.dy));
+    await tester.pump();
+    expect(find.text('26 Dec  No recorded rate'), findsOneWidget);
+    await hold.up();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('held-chart-rate')), findsNothing);
+    await tester.tap(trace);
+    await tester.pumpAndSettle();
+    expect(find.text('Gold rate history'), findsOneWidget);
+  });
+
+  test('tester spot history can load when the published endpoint fails',
+      () async {
+    final client = MockClient((request) async {
+      if (request.url.path.endsWith('/metal_price_history')) {
+        return http.Response('[]', 503);
+      }
+      return http.Response(
+          jsonEncode([
+            {'observed_on': '2026-12-24', 'price_inr_per_gram': 10120},
+          ]),
+          200);
+    });
+    final history =
+        await api(client, preview: true).history(Metal.gold, HistoryRange.week);
+    expect(history.isSpotPreview, isTrue);
+    expect(history.points.single.amount(GoldPurity.k22), 10120);
+  });
+
   test('tester history uses one labelled spot series when it has more dates',
       () async {
     final client = MockClient((request) async {

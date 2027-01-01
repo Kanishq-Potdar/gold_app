@@ -6,11 +6,15 @@ import 'package:flutter/services.dart';
 import 'metal.dart';
 
 class MetalColors {
-  const MetalColors(this.foreground, this.decoration, this.tint);
+  const MetalColors(this.foreground, this.decoration, this.tint,
+      {required this.canvas, required this.track, required this.thumb});
 
   final Color foreground;
   final Color decoration;
   final Color tint;
+  final Color canvas;
+  final Color track;
+  final Color thumb;
 
   Color get outline =>
       Color.alphaBlend(decoration.withAlpha(100), SuvarnaTheme.border);
@@ -37,11 +41,18 @@ abstract final class SuvarnaTheme {
   // Use the same foreground for prices, metal names, links and active controls.
   // The lighter accent is for ornament and borders, which carry no text.
   static const _metalColors = {
-    Metal.gold: MetalColors(deepGold, Color(0xFFB8892E), Color(0xFFFBF7EE)),
-    Metal.silver:
-        MetalColors(Color(0xFF475569), Color(0xFF8694A8), Color(0xFFF4F5F7)),
-    Metal.platinum:
-        MetalColors(Color(0xFF334155), Color(0xFF71829B), Color(0xFFF0F4F8)),
+    Metal.gold: MetalColors(deepGold, Color(0xFFB8892E), Color(0xFFFBF7EE),
+        canvas: ivory, track: inset, thumb: featuredGold),
+    Metal.silver: MetalColors(
+        Color(0xFF46515F), Color(0xFF7C8793), Color(0xFFF1F3F5),
+        canvas: Color(0xFFF5F6F7),
+        track: Color(0xFFE8EBEF),
+        thumb: Color(0xFFDCE1E7)),
+    Metal.platinum: MetalColors(
+        Color(0xFF304471), Color(0xFF687FB0), Color(0xFFEAF0FA),
+        canvas: Color(0xFFF0F4FB),
+        track: Color(0xFFE3EBF8),
+        thumb: Color(0xFFD3E0F5)),
   };
 
   static MetalColors colors(Metal metal) => _metalColors[metal]!;
@@ -117,9 +128,10 @@ abstract final class SuvarnaTheme {
         onPrimary: paper,
         surface: paper,
         onSurface: ink,
-        onSurfaceVariant: muted,
+        onSurfaceVariant: metal == Metal.gold ? muted : const Color(0xFF545D6C),
         outlineVariant: border,
-        secondaryContainer: palette.tint,
+        surfaceContainer: palette.track,
+        secondaryContainer: palette.thumb,
         onSecondaryContainer: primary,
         error: error,
       ),
@@ -133,16 +145,15 @@ abstract final class SuvarnaTheme {
                   bodyMedium: const TextStyle(fontSize: 13, height: 18 / 13))
               : textTheme)
           .apply(bodyColor: ink, displayColor: ink),
-      scaffoldBackgroundColor:
-          homeLayout && metal == Metal.platinum ? palette.tint : ivory,
-      appBarTheme: const AppBarTheme(
+      scaffoldBackgroundColor: palette.canvas,
+      appBarTheme: AppBarTheme(
         systemOverlayStyle: SystemUiOverlayStyle.dark,
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         centerTitle: true,
         titleTextStyle: TextStyle(
             fontFamily: sans,
-            color: ink,
+            color: primary,
             fontSize: 13,
             fontWeight: FontWeight.w800,
             letterSpacing: 2),

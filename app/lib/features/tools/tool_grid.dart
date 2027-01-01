@@ -52,7 +52,8 @@ class _ToolIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final text = theme.textTheme;
     return TextButton(
       style: TextButton.styleFrom(
         foregroundColor: SuvarnaTheme.ink,
@@ -66,10 +67,11 @@ class _ToolIcon extends StatelessWidget {
             width: 52,
             height: 52,
             decoration: BoxDecoration(
-              color: SuvarnaTheme.inset,
+              color: theme.colorScheme.surfaceContainer,
               borderRadius: BorderRadius.circular(15),
             ),
-            child: Icon(action.icon, color: SuvarnaTheme.deepGold, size: 25),
+            child:
+                Icon(action.icon, color: theme.colorScheme.primary, size: 25),
           ),
           const SizedBox(height: 6),
           Text(action.label,

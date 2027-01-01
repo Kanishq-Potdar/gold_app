@@ -56,11 +56,11 @@ void main() {
     expect(repository.refreshes, 1);
   });
 
-  for (final (previous, icon, color) in [
-    (9890, Icons.arrow_upward_rounded, SuvarnaTheme.rateUp),
-    (10090, Icons.arrow_downward_rounded, SuvarnaTheme.rateDown),
+  for (final (previous, sign, color) in [
+    (9890, '+', SuvarnaTheme.rateUp),
+    (10090, '−', SuvarnaTheme.rateDown),
   ]) {
-    testWidgets('The change arrow ($previous) and seven dates appear on Home',
+    testWidgets('The change sign ($previous) and seven dates appear on Home',
         (tester) async {
       final rows = publishedRows();
       rows.first['previous_price_inr_per_gram'] = previous;
@@ -69,11 +69,10 @@ void main() {
       await tester.pumpWidget(
           SuvarnaApp(repository: repo, historyRepository: HistoryFixture()));
       await tester.pumpAndSettle();
-      final movement = find.text('₹91.69/g since previous rate');
+      final movement = find.text('${sign}₹91.69/g since previous rate');
       expect(tester.widget<Text>(movement).style?.color, color);
-      expect(tester.widget<Icon>(find.byIcon(icon)).color, color);
-      expect(find.textContaining('Up ₹'), findsNothing);
-      expect(find.textContaining('Down ₹'), findsNothing);
+      expect(find.byIcon(Icons.arrow_upward_rounded), findsNothing);
+      expect(find.byIcon(Icons.arrow_downward_rounded), findsNothing);
       final plot = find.byType(HistoryPlot);
       expect(tester.getBottomRight(movement).dy,
           lessThan(tester.getTopLeft(plot).dy));

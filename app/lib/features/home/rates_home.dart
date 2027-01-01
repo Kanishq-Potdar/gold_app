@@ -46,6 +46,7 @@ class _RatesHomeState extends State<RatesHome> {
   HomeRates? _rates;
   RatesFailure? _failure;
   bool _refreshing = true;
+  int _historyRefresh = 0;
   late final Timer _freshnessTimer;
 
   @override
@@ -72,6 +73,7 @@ class _RatesHomeState extends State<RatesHome> {
     setState(() {
       _refreshing = true;
       _failure = null;
+      _historyRefresh++;
     });
     await _fetch();
   }
@@ -142,6 +144,7 @@ class _RatesHomeState extends State<RatesHome> {
       markup: widget.markup,
       onEditMarkup: widget.onEditMarkup,
       historyRepository: widget.historyRepository,
+      historyRefresh: _historyRefresh,
       onCalculator: widget.onCalculator,
       quantity: _quantity,
       onQuantityChanged: (quantity) => setState(() => _quantity = quantity),

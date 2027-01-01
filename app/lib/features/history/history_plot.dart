@@ -43,6 +43,10 @@ class HistoryPlot extends StatelessWidget {
         ),
       ),
     );
+    final previewPlot = showDays && values.isNotEmpty
+        ? _HeldChart(
+            history: history, purity: purity, accent: accent, plot: plot)
+        : plot;
     return Semantics(
       image: true,
       label: [
@@ -54,7 +58,7 @@ class HistoryPlot extends StatelessWidget {
       child: showDays && values.isNotEmpty
           ? _DatedPlot(
               window: history.window,
-              plot: plot,
+              plot: previewPlot,
               height: height,
               high: formatInr(values.reduce(math.max)),
               low: formatInr(values.reduce(math.min)),
@@ -89,6 +93,114 @@ class HistoryPlot extends StatelessWidget {
                 })
               : plot,
     );
+  }
+}
+
+class _HeldChart extends StatefulWidget {
+  const _HeldChart({
+    required this.history,
+    required this.purity,
+    required this.accent,
+    required this.plot,
+  });
+
+  final PriceHistory history;
+  final GoldPurity purity;
+  final Color accent;
+  final Widget plot;
+
+  @override
+  State<_HeldChart> createState() => _HeldChartState();
+}
+
+class _HeldChartState extends State<_HeldChart> {
+  int? _selectedIndex;
+
+  @override
+  void didUpdateWidget(_HeldChart oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.history != oldWidget.history) _selectedIndex = null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final window = widget.history.window;
+    final count = window.range.days;
+    final selected = _selectedIndex;
+    final date =
+        selected == null ? null : window.startDay.add(Duration(days: selected));
+    double? amount;
+    if (date != null) {
+      for (final point in widget.history.points) {
+        if (point.day == date) {
+          amount = point.amount(widget.purity);
+          break;
+        }
+      }
+    }
+    return LayoutBuilder(builder: (context, constraints) {
+      void inspect(double x) {
+        final day =
+            (x / constraints.maxWidth * count).floor().clamp(0, count - 1);
+        if (_selectedIndex != day) setState(() => _selectedIndex = day);
+      }
+
+      return GestureDetector(
+        key: const ValueKey('home-history-trace'),
+        behavior: HitTestBehavior.opaque,
+        onLongPressStart: (details) => inspect(details.localPosition.dx),
+        onLongPressMoveUpdate: (details) => inspect(details.localPosition.dx),
+        onLongPressEnd: (_) => setState(() => _selectedIndex = null),
+        child: Stack(
+          children: [
+            widget.plot,
+            if (date != null && selected != null) ...[
+              Positioned(
+                left: constraints.maxWidth * (selected + .5) / count,
+                top: 6,
+                bottom: 6,
+                child: IgnorePointer(
+                  child: SizedBox(
+                    width: 1,
+                    child: ColoredBox(color: widget.accent.withAlpha(160)),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 4,
+                right: 4,
+                top: 3,
+                child: IgnorePointer(
+                  child: Align(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.surface,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 7, vertical: 4),
+                        child: Text(
+                          '${historyDateLabel(date)}  ${amount == null ? 'No recorded rate' : '₹${formatInr(amount)}/g'}',
+                          key: const ValueKey('held-chart-rate'),
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall
+                              ?.copyWith(
+                                  color: widget.accent,
+                                  fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      );
+    });
   }
 }
 
